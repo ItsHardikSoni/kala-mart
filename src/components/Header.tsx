@@ -44,7 +44,9 @@ const Header = () => {
             <a href="#categories" className="nav-link">Categories</a>
             <a href="#regions" className="nav-link">Regions</a>
             <a href="#stories" className="nav-link">Stories</a>
-            <a href="#blog" className="nav-link">Blog</a>
+            <a href="/blog" className="nav-link">Blog</a>
+            <a href="/login" className="nav-link">Login</a>
+            <a href="/signup" className="nav-link">Sign Up</a>
           </nav>
 
           {/* Right Actions */}
@@ -72,7 +74,7 @@ const Header = () => {
             </Button>
 
             {/* Cart */}
-            <Button variant="ghost" size="sm" className="relative">
+            <Button variant="ghost" size="sm" className="relative" as="a" href="/cart">
               <ShoppingBag className="h-5 w-5" />
               <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                 2
@@ -116,7 +118,9 @@ const Header = () => {
               <a href="#categories" className="block py-2 nav-link">Categories</a>
               <a href="#regions" className="block py-2 nav-link">Regions</a>
               <a href="#stories" className="block py-2 nav-link">Stories</a>
-              <a href="#blog" className="block py-2 nav-link">Blog</a>
+              <a href="/blog" className="block py-2 nav-link">Blog</a>
+              <a href="/login" className="block py-2 nav-link">Login</a>
+              <a href="/signup" className="block py-2 nav-link">Sign Up</a>
             </nav>
           </div>
         )}
