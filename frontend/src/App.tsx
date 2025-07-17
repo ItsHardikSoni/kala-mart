@@ -16,26 +16,30 @@ import Stories from "./pages/Stories";
 
 const queryClient = new QueryClient();
 
+import { CartProvider } from '@/context/CartContext';
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/artisans" element={<Artisans />} />
-          <Route path="/categories" element={<Categories />} />
-          <Route path="/regions" element={<Regions />} />
-          <Route path="/stories" element={<Stories />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/artisans" element={<Artisans />} />
+            <Route path="/categories" element={<Categories />} />
+            <Route path="/regions" element={<Regions />} />
+            <Route path="/stories" element={<Stories />} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

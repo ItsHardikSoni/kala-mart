@@ -9,7 +9,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+import { useCart } from '@/context/CartContext';
+
 const Header = () => {
+  const { getCartCount } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -77,7 +80,7 @@ const Header = () => {
             <Button variant="ghost" size="sm" className="relative" as="a" href="/cart">
               <ShoppingBag className="h-5 w-5" />
               <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                2
+                {getCartCount()}
               </span>
             </Button>
 
