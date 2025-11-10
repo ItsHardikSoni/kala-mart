@@ -12,11 +12,14 @@ import Blog from "./pages/Blog";
 import Cart from "./pages/Cart";
 import Artisans from "./pages/Artisans";
 import Categories from "./pages/Categories";
-import Regions from "./pages/Regions";
-import Stories from "./pages/Stories";
 import CategoryDetail from "./pages/CategoryDetail";
+import Regions from "./pages/Regions";
 import RegionDetail from "./pages/RegionDetail";
 import SubmitRegion from "./pages/SubmitRegion";
+import Stories from "./pages/Stories";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+
 
 const queryClient = new QueryClient();
 
@@ -34,6 +37,9 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/artisan-signup" element={<ArtisanSignup />} />
+
+            <Route path="/forgotPassword" element={<ForgotPassword />} />
+            <Route path="/resetPassword" element={<ResetPassword />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/artisans" element={<Artisans />} />
