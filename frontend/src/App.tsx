@@ -13,6 +13,9 @@ import Artisans from "./pages/Artisans";
 import Categories from "./pages/Categories";
 import Regions from "./pages/Regions";
 import Stories from "./pages/Stories";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+
 
 const queryClient = new QueryClient();
 
@@ -29,6 +32,8 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgotPassword" element={<ForgotPassword />} />
+            <Route path="/resetPassword" element={<ResetPassword />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/artisans" element={<Artisans />} />
@@ -36,7 +41,7 @@ const App = () => (
             <Route path="/regions" element={<Regions />} />
             <Route path="/stories" element={<Stories />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} /> 
           </Routes>
         </BrowserRouter>
       </CartProvider>
