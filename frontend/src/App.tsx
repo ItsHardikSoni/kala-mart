@@ -7,12 +7,16 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import ArtisanSignup from "./pages/ArtisanSignup";
 import Blog from "./pages/Blog";
 import Cart from "./pages/Cart";
 import Artisans from "./pages/Artisans";
 import Categories from "./pages/Categories";
 import Regions from "./pages/Regions";
 import Stories from "./pages/Stories";
+import CategoryDetail from "./pages/CategoryDetail";
+import RegionDetail from "./pages/RegionDetail";
+import SubmitRegion from "./pages/SubmitRegion";
 
 const queryClient = new QueryClient();
 
@@ -29,11 +33,15 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/artisan-signup" element={<ArtisanSignup />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/artisans" element={<Artisans />} />
             <Route path="/categories" element={<Categories />} />
+            <Route path="/categories/:categoryName" element={<CategoryDetail />} />
             <Route path="/regions" element={<Regions />} />
+            <Route path="/regions/:regionName" element={<RegionDetail />} />
+            <Route path="/submit-region" element={<SubmitRegion />} />
             <Route path="/stories" element={<Stories />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

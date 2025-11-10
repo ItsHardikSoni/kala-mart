@@ -12,85 +12,87 @@ import {
   CheckCircle,
   Star
 } from 'lucide-react';
-
-const features = [
-  {
-    icon: Shield,
-    title: "100% Authentic",
-    description: "Every product is verified and comes with authenticity guarantee from the artisan",
-    color: "text-green-600"
-  },
-  {
-    icon: CreditCard,
-    title: "Secure Payments",
-    description: "Multiple payment options with bank-level security and instant transaction processing",
-    color: "text-blue-600"
-  },
-  {
-    icon: Truck,
-    title: "Order Tracking",
-    description: "Real-time tracking from artisan's workshop to your doorstep with regular updates",
-    color: "text-purple-600"
-  },
-  {
-    icon: Play,
-    title: "Video Stories",
-    description: "Watch artisans create your products and learn about their craft traditions",
-    color: "text-red-600"
-  },
-  {
-    icon: Globe,
-    title: "Multilingual Support",
-    description: "Platform available in Hindi, English, and 10+ regional languages",
-    color: "text-indigo-600"
-  },
-  {
-    icon: Users,
-    title: "Direct to Customer",
-    description: "No middlemen - connect directly with artisans for fair pricing and relationships",
-    color: "text-orange-600"
-  }
-];
-
-const benefits = [
-  {
-    title: "Zero Commission",
-    description: "100% of your purchase goes to artisans",
-    icon: "₹0"
-  },
-  {
-    title: "Fair Trade Certified",
-    description: "Ethical sourcing and fair wages guaranteed",
-    icon: <Award className="h-6 w-6" />
-  },
-  {
-    title: "Cultural Preservation",
-    description: "Supporting traditional crafts for future generations",
-    icon: <Heart className="h-6 w-6" />
-  },
-  {
-    title: "Quality Assured",
-    description: "Every product meets our high standards",
-    icon: <Star className="h-6 w-6" />
-  }
-];
+import { useTranslation } from 'react-i18next';
 
 const FeaturesSection = () => {
+  const { t } = useTranslation();
+
+  const features = [
+    {
+      icon: Shield,
+      title: t("100% Authentic"),
+      description: t("Every product is verified and comes with authenticity guarantee from the artisan"),
+      color: "text-green-600"
+    },
+    {
+      icon: CreditCard,
+      title: t("Secure Payments"),
+      description: t("Multiple payment options with bank-level security and instant transaction processing"),
+      color: "text-blue-600"
+    },
+    {
+      icon: Truck,
+      title: t("Order Tracking"),
+      description: t("Real-time tracking from artisan's workshop to your doorstep with regular updates"),
+      color: "text-purple-600"
+    },
+    {
+      icon: Play,
+      title: t("Video Stories"),
+      description: t("Watch artisans create your products and learn about their craft traditions"),
+      color: "text-red-600"
+    },
+    {
+      icon: Globe,
+      title: t("Multilingual Support"),
+      description: t("Platform available in Hindi, English, and 10+ regional languages"),
+      color: "text-indigo-600"
+    },
+    {
+      icon: Users,
+      title: t("Direct to Customer"),
+      description: t("No middlemen - connect directly with artisans for fair pricing and relationships"),
+      color: "text-orange-600"
+    }
+  ];
+
+  const benefits = [
+    {
+      title: t("Zero Commission"),
+      description: t("100% of your purchase goes to artisans"),
+      icon: "₹0"
+    },
+    {
+      title: t("Fair Trade Certified"),
+      description: t("Ethical sourcing and fair wages guaranteed"),
+      icon: <Award className="h-6 w-6" />
+    },
+    {
+      title: t("Cultural Preservation"),
+      description: t("Supporting traditional crafts for future generations"),
+      icon: <Heart className="h-6 w-6" />
+    },
+    {
+      title: t("Quality Assured"),
+      description: t("Every product meets our high standards"),
+      icon: <Star className="h-6 w-6" />
+    }
+  ];
+
   return (
     <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-16">
           <Badge className="mb-4 bg-gold text-gold-foreground">
-            Why Choose KalaMitra
+            {t('Why Choose KalaMitra')}
           </Badge>
           <h2 className="text-4xl font-bold font-noto mb-4">
-            Built for Artisans,
-            <span className="gradient-text"> Designed for You</span>
+            {t('Built for Artisans,')}
+            <span className="gradient-text"> {t('Designed for You')}</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            We've created the most comprehensive platform to connect you with India's 
-            finest artisans while ensuring transparency, authenticity, and fair trade.
+            {t("We've created the most comprehensive platform to connect you with India's finest artisans while ensuring transparency, authenticity, and fair trade.")}
           </p>
         </div>
 
@@ -119,10 +121,10 @@ const FeaturesSection = () => {
         <div className="bg-primary/5 rounded-2xl p-8 lg:p-12">
           <div className="text-center mb-12">
             <h3 className="text-3xl font-bold font-noto mb-4">
-              The KalaMitra Promise
+              {t('The KalaMitra Promise')}
             </h3>
             <p className="text-lg text-muted-foreground">
-              More than a marketplace - we're building a movement for cultural preservation
+              {t("More than a marketplace - we're building a movement for cultural preservation")}
             </p>
           </div>
 
@@ -152,19 +154,19 @@ const FeaturesSection = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="space-y-2">
               <div className="text-3xl font-bold text-primary">2,500+</div>
-              <div className="text-sm text-muted-foreground">Verified Artisans</div>
+              <div className="text-sm text-muted-foreground">{t('Verified Artisans')}</div>
             </div>
             <div className="space-y-2">
               <div className="text-3xl font-bold text-primary">15,000+</div>
-              <div className="text-sm text-muted-foreground">Authentic Products</div>
+              <div className="text-sm text-muted-foreground">{t('Authentic Products')}</div>
             </div>
             <div className="space-y-2">
               <div className="text-3xl font-bold text-primary">50,000+</div>
-              <div className="text-sm text-muted-foreground">Happy Customers</div>
+              <div className="text-sm text-muted-foreground">{t('Happy Customers')}</div>
             </div>
             <div className="space-y-2">
               <div className="text-3xl font-bold text-primary">4.8★</div>
-              <div className="text-sm text-muted-foreground">Average Rating</div>
+              <div className="text-sm text-muted-foreground">{t('Average Rating')}</div>
             </div>
           </div>
         </div>

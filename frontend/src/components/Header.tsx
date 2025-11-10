@@ -11,9 +11,16 @@ import {
 
 import { useCart } from '@/context/CartContext';
 
+import { useTranslation } from 'react-i18next';
+
 const Header = () => {
+  const { t, i18n } = useTranslation();
   const { getCartCount } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+  };
 
   return (
     <header className="sticky top-0 z-50 backdrop-heritage border-b border-border">
@@ -26,7 +33,7 @@ const Header = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold font-noto text-primary">KalaMitra</h1>
-              <p className="text-xs text-muted-foreground">Har Haath Ko Pehchaan</p>
+              <p className="text-xs text-muted-foreground">{t('Har Haath Ko Pehchaan')}</p>
             </div>
           </div>
 
@@ -35,7 +42,7 @@ const Header = () => {
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input 
-                placeholder="Search for crafts, artisans, regions..." 
+                placeholder={t('Search for crafts, artisans, regions...')}
                 className="pl-10 bg-background/50"
               />
             </div>
@@ -43,13 +50,13 @@ const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-6">
-            <a href="#artisans" className="nav-link">Artisans</a>
-            <a href="#categories" className="nav-link">Categories</a>
-            <a href="#regions" className="nav-link">Regions</a>
-            <a href="#stories" className="nav-link">Stories</a>
-            <a href="/blog" className="nav-link">Blog</a>
-            <a href="/login" className="nav-link">Login</a>
-            <a href="/signup" className="nav-link">Sign Up</a>
+            <a href="#artisans" className="nav-link">{t('Artisans')}</a>
+            <a href="#categories" className="nav-link">{t('Categories')}</a>
+            <a href="#regions" className="nav-link">{t('Regions')}</a>
+            <a href="#stories" className="nav-link">{t('Stories')}</a>
+            <a href="/blog" className="nav-link">{t('Blog')}</a>
+            <a href="/login" className="nav-link">{t('Login')}</a>
+            <a href="/signup" className="nav-link">{t('Sign Up')}</a>
           </nav>
 
           {/* Right Actions */}
@@ -63,11 +70,8 @@ const Header = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>English</DropdownMenuItem>
-                <DropdownMenuItem>हिंदी</DropdownMenuItem>
-                <DropdownMenuItem>বাংলা</DropdownMenuItem>
-                <DropdownMenuItem>తెలుగు</DropdownMenuItem>
-                <DropdownMenuItem>தமிழ்</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => changeLanguage('en')}>English</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => changeLanguage('hi')}>हिंदी</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -117,13 +121,13 @@ const Header = () => {
 
             {/* Mobile Navigation */}
             <nav className="space-y-3">
-              <a href="#artisans" className="block py-2 nav-link">Artisans</a>
-              <a href="#categories" className="block py-2 nav-link">Categories</a>
-              <a href="#regions" className="block py-2 nav-link">Regions</a>
-              <a href="#stories" className="block py-2 nav-link">Stories</a>
-              <a href="/blog" className="block py-2 nav-link">Blog</a>
-              <a href="/login" className="block py-2 nav-link">Login</a>
-              <a href="/signup" className="block py-2 nav-link">Sign Up</a>
+              <a href="#artisans" className="block py-2 nav-link">{t('Artisans')}</a>
+              <a href="#categories" className="block py-2 nav-link">{t('Categories')}</a>
+              <a href="#regions" className="block py-2 nav-link">{t('Regions')}</a>
+              <a href="#stories" className="block py-2 nav-link">{t('Stories')}</a>
+              <a href="/blog" className="block py-2 nav-link">{t('Blog')}</a>
+              <a href="/login" className="block py-2 nav-link">{t('Login')}</a>
+              <a href="/signup" className="block py-2 nav-link">{t('Sign Up')}</a>
             </nav>
           </div>
         )}

@@ -1,89 +1,94 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MapPin, Star, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
-const categories = [
-  {
-    id: 1,
-    name: "Madhubani Paintings",
-    region: "Bihar",
-    artisans: 324,
-    rating: 4.8,
-    image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400",
-    description: "Traditional Mithila art with intricate patterns",
-    featured: true
-  },
-  {
-    id: 2,
-    name: "Banarasi Sarees",
-    region: "Uttar Pradesh",
-    artisans: 156,
-    rating: 4.9,
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400",
-    description: "Luxurious silk sarees with golden zari work"
-  },
-  {
-    id: 3,
-    name: "Channapatna Toys",
-    region: "Karnataka",
-    artisans: 89,
-    rating: 4.7,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400",
-    description: "Eco-friendly wooden toys with natural colors"
-  },
-  {
-    id: 4,
-    name: "Kashmiri Carpets",
-    region: "Jammu & Kashmir",
-    artisans: 67,
-    rating: 4.9,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400",
-    description: "Hand-knotted carpets with Persian influences"
-  },
-  {
-    id: 5,
-    name: "Blue Pottery",
-    region: "Rajasthan",
-    artisans: 142,
-    rating: 4.6,
-    image: "https://images.unsplash.com/photo-1578749556568-bc2c40e68dc2?w=400",
-    description: "Vibrant blue ceramic art from Jaipur"
-  },
-  {
-    id: 6,
-    name: "Kantha Embroidery",
-    region: "West Bengal",
-    artisans: 203,
-    rating: 4.8,
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400",
-    description: "Traditional running stitch embroidery"
-  }
-];
+import { useTranslation } from 'react-i18next';
 
 const CategoriesSection = () => {
+  const { t } = useTranslation();
+
+  const categories = [
+    {
+      id: 1,
+      name: t("Madhubani Paintings"),
+      region: t("Bihar"),
+      artisans: 324,
+      rating: 4.8,
+      image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400",
+      description: t("Traditional Mithila art with intricate patterns"),
+      featured: true
+    },
+    {
+      id: 2,
+      name: t("Banarasi Sarees"),
+      region: t("Uttar Pradesh"),
+      artisans: 156,
+      rating: 4.9,
+      image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400",
+      description: t("Luxurious silk sarees with golden zari work")
+    },
+    {
+      id: 3,
+      name: t("Channapatna Toys"),
+      region: t("Karnataka"),
+      artisans: 89,
+      rating: 4.7,
+      image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400",
+      description: t("Eco-friendly wooden toys with natural colors")
+    },
+    {
+      id: 4,
+      name: t("Kashmiri Carpets"),
+      region: t("Jammu & Kashmir"),
+      artisans: 67,
+      rating: 4.9,
+      image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400",
+      description: t("Hand-knotted carpets with Persian influences")
+    },
+    {
+      id: 5,
+      name: t("Blue Pottery"),
+      region: t("Rajasthan"),
+      artisans: 142,
+      rating: 4.6,
+      image: "https://images.unsplash.com/photo-1578749556568-bc2c40e68dc2?w=400",
+      description: t("Vibrant blue ceramic art from Jaipur")
+    },
+    {
+      id: 6,
+      name: t("Kantha Embroidery"),
+      region: t("West Bengal"),
+      artisans: 203,
+      rating: 4.8,
+      image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400",
+      description: t("Traditional running stitch embroidery")
+    }
+  ];
+
   return (
     <section id="categories" className="py-20 bg-background">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-16">
           <Badge className="mb-4 bg-secondary text-secondary-foreground">
-            Craft Categories
+            {t('Craft Categories')}
           </Badge>
           <h2 className="text-4xl font-bold font-noto mb-4">
-            Discover India's Rich
-            <span className="gradient-text"> Artistic Heritage</span>
+            {t("Discover India's Rich")}
+            <span className="gradient-text"> {t('Artistic Heritage')}</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            From intricate Madhubani paintings to luxurious Banarasi sarees, explore authentic crafts 
-            that have been passed down through generations.
+            {t("From intricate Madhubani paintings to luxurious Banarasi sarees, explore authentic crafts that have been passed down through generations.")}
           </p>
         </div>
 
         {/* Categories Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {categories.map((category) => (
-            <div 
-              key={category.id} 
+            <Link
+              key={category.id}
+              to={`/categories/${category.name.toLowerCase().replace(/\s+/g, '-')}`}
               className={`product-card group cursor-pointer ${category.featured ? 'lg:col-span-2' : ''}`}
             >
               <div className="relative overflow-hidden">
@@ -99,7 +104,7 @@ const CategoriesSection = () => {
                 {/* Featured Badge */}
                 {category.featured && (
                   <Badge className="absolute top-4 left-4 bg-gold text-gold-foreground">
-                    Featured
+                    {t('Featured')}
                   </Badge>
                 )}
 
@@ -128,18 +133,18 @@ const CategoriesSection = () => {
                     {category.region}
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {category.artisans} artisans
+                    {category.artisans} {t('artisans')}
                   </div>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
 
         {/* View All Button */}
         <div className="text-center mt-12">
           <Button className="btn-heritage">
-            View All Categories
+            {t('View All Categories')}
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
         </div>
