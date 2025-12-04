@@ -3,14 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
-import { createClient } from "@supabase/supabase-js";
-
-// Initialize Supabase client
-const supabaseUrl = "https://jwtdporejyjbqwzhrqsv.supabase.co";
-const supabaseAnonKey =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3dGRwb3JlanlqYnF3emhycXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYyMjY5NjksImV4cCI6MjA3MTgwMjk2OX0.b0kiG1y63fFAHTPJG4yI9nlfKZahQNAO4Ws5zMWQaQc";
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase } from "@/supabaseClient";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -46,9 +39,9 @@ const Signup = () => {
         return;
       }
 
-      // Step 2: Insert user info into 'profiles' table
+      // Step 2: Insert user info into 'users' table
       if (data.user) {
-        const { error: insertError } = await supabase.from("profiles").insert([
+        const { error: insertError } = await supabase.from("users").insert([
           {
             id: data.user.id,
             name,

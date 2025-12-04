@@ -2,12 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@supabase/supabase-js";
 import { useNavigate } from "react-router-dom";
-
-const supabaseUrl = "https://jwtdporejyjbqwzhrqsv.supabase.co";
-const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3dGRwb3JlanlqYnF3emhycXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYyMjY5NjksImV4cCI6MjA3MTgwMjk2OX0.b0kiG1y63fFAHTPJG4yI9nlfKZahQNAO4Ws5zMWQaQc";
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase } from "@/supabaseClient";
 
 const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState("");
@@ -48,7 +44,7 @@ const ResetPassword = () => {
 
   // 2️⃣ Update password in profiles table (optional, NOT SECURE to store plain password)
   const { error: tableError } = await supabase
-    .from("profiles")
+    .from("users")
     .update({ password: newPassword }) // ideally, hash this
     .eq("id", authData.user.id);
 

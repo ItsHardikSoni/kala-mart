@@ -2,23 +2,13 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@supabase/supabase-js";
-import { useNavigate } from "react-router-dom";
-
-const supabaseUrl = "https://jwtdporejyjbqwzhrqsv.supabase.co";
-const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3dGRwb3JlanlqYnF3emhycXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYyMjY5NjksImV4cCI6MjA3MTgwMjk2OX0.b0kiG1y63fFAHTPJG4yI9nlfKZahQNAO4Ws5zMWQaQc";
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
+import { supabase } from "@/supabaseClient";
 
 const ForgetPassword = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
 
   // Step 1: Send magic link / OTP to email
@@ -30,7 +20,7 @@ const ForgetPassword = () => {
     try {
       // 1️⃣ Check if email and phone match a profile in Supabase
       const { data, error } = await supabase
-        .from("profiles")
+        .from("users")
         .select("*")
         .eq("email", email)
         .eq("phone", phone)

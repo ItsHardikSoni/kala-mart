@@ -2,21 +2,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useNavigate } from "react-router-dom";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseUrl = "https://jwtdporejyjbqwzhrqsv.supabase.co";
-const supabaseAnonKey =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3dGRwb3JlanlqYnF3emhycXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYyMjY5NjksImV4cCI6MjA3MTgwMjk2OX0.b0kiG1y63fFAHTPJG4yI9nlfKZahQNAO4Ws5zMWQaQc";
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { useLocation, useNavigate } from "react-router-dom";
+import { supabase } from "@/supabaseClient";
+import { useAuth } from "@/context/AuthContext";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectPath =
+    (location.state as { from?: { pathname: string } } | undefined)?.from?.pathname ?? "/";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +42,7 @@ const Login = () => {
 
       // Step 2: Fetch user details from 'profiles' table
       const { data: profile, error: profileError } = await supabase
-        .from("profiles")
+        .from("users")
         .select("id, name, email")
         .eq("id", user.id)
         .single();
@@ -56,11 +55,10 @@ const Login = () => {
 
       console.log("Logged in user profile:", profile);
 
-      // (Optional) You can store user data in localStorage or context
-      localStorage.setItem("user", JSON.stringify(profile));
+      await refreshProfile();
 
       alert(`Welcome back, ${profile.name}!`);
-      navigate("/"); // Redirect after successful login
+      navigate(redirectPath, { replace: true });
     } catch (err) {
       console.error(err);
       setError("Unexpected error occurred during login.");

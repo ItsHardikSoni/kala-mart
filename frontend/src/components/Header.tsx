@@ -10,12 +10,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 
 import { useTranslation } from 'react-i18next';
 
 const Header = () => {
   const { t, i18n } = useTranslation();
   const { getCartCount } = useCart();
+  const { user } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const changeLanguage = (lng: string) => {
@@ -50,13 +52,31 @@ const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-6">
-            <a href="#artisans" className="nav-link">{t('Artisans')}</a>
-            <a href="#categories" className="nav-link">{t('Categories')}</a>
-            <a href="#regions" className="nav-link">{t('Regions')}</a>
-            <a href="#stories" className="nav-link">{t('Stories')}</a>
-            <a href="/blog" className="nav-link">{t('Blog')}</a>
-            <a href="/login" className="nav-link">{t('Login')}</a>
-            <a href="/signup" className="nav-link">{t('Sign Up')}</a>
+            <a href="#artisans" className="nav-link">
+              {t('Artisans')}
+            </a>
+            <a href="#categories" className="nav-link">
+              {t('Categories')}
+            </a>
+            <a href="#regions" className="nav-link">
+              {t('Regions')}
+            </a>
+            <a href="#stories" className="nav-link">
+              {t('Stories')}
+            </a>
+            <a href="/blog" className="nav-link">
+              {t('Blog')}
+            </a>
+            {!user && (
+              <>
+                <a href="/login" className="nav-link">
+                  {t('Login')}
+                </a>
+                <a href="/signup" className="nav-link">
+                  {t('Sign Up')}
+                </a>
+              </>
+            )}
           </nav>
 
           {/* Right Actions */}
@@ -75,23 +95,31 @@ const Header = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Wishlist */}
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              <Heart className="h-5 w-5" />
-            </Button>
+            {user && (
+              <>
+                {/* Wishlist */}
+                <Button variant="ghost" size="sm" className="hidden sm:flex">
+                  <Heart className="h-5 w-5" />
+                </Button>
 
-            {/* Cart */}
-            <Button variant="ghost" size="sm" className="relative" as="a" href="/cart">
-              <ShoppingBag className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                {getCartCount()}
-              </span>
-            </Button>
+                {/* Cart */}
+                <a href="/cart" className="relative inline-flex">
+                  <Button variant="ghost" size="sm" className="relative">
+                    <ShoppingBag className="h-5 w-5" />
+                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                      {getCartCount()}
+                    </span>
+                  </Button>
+                </a>
 
-            {/* User Account */}
-            <Button variant="ghost" size="sm">
-              <User className="h-5 w-5" />
-            </Button>
+                {/* User Account */}
+                <a href="/account">
+                  <Button variant="ghost" size="sm">
+                    <User className="h-5 w-5" />
+                  </Button>
+                </a>
+              </>
+            )}
 
             {/* Mobile Menu Toggle */}
             <Button
@@ -121,13 +149,31 @@ const Header = () => {
 
             {/* Mobile Navigation */}
             <nav className="space-y-3">
-              <a href="#artisans" className="block py-2 nav-link">{t('Artisans')}</a>
-              <a href="#categories" className="block py-2 nav-link">{t('Categories')}</a>
-              <a href="#regions" className="block py-2 nav-link">{t('Regions')}</a>
-              <a href="#stories" className="block py-2 nav-link">{t('Stories')}</a>
-              <a href="/blog" className="block py-2 nav-link">{t('Blog')}</a>
-              <a href="/login" className="block py-2 nav-link">{t('Login')}</a>
-              <a href="/signup" className="block py-2 nav-link">{t('Sign Up')}</a>
+              <a href="#artisans" className="block py-2 nav-link">
+                {t('Artisans')}
+              </a>
+              <a href="#categories" className="block py-2 nav-link">
+                {t('Categories')}
+              </a>
+              <a href="#regions" className="block py-2 nav-link">
+                {t('Regions')}
+              </a>
+              <a href="#stories" className="block py-2 nav-link">
+                {t('Stories')}
+              </a>
+              <a href="/blog" className="block py-2 nav-link">
+                {t('Blog')}
+              </a>
+              {!user && (
+                <>
+                  <a href="/login" className="block py-2 nav-link">
+                    {t('Login')}
+                  </a>
+                  <a href="/signup" className="block py-2 nav-link">
+                    {t('Sign Up')}
+                  </a>
+                </>
+              )}
             </nav>
           </div>
         )}
