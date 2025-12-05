@@ -74,15 +74,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         console.log('AuthContext: Initializing session...');
 
-        // Set a timeout to prevent indefinite loading (10 seconds)
+        // Check if we already have a session (fast check)
+        const { data: { session: immediateSession } } = await supabase.auth.getSession();
+        if (immediateSession?.user && isMounted) {
+          console.log('AuthContext: Found immediate session, setting user');
+          setSession(immediateSession);
+          await resolveProfile(immediateSession);
+          setLoading(false);
+          return;
+        }
+
+        // Set a timeout to prevent indefinite loading (15 seconds for Netlify)
         initTimeout = setTimeout(() => {
           if (isMounted) {
             console.warn('AuthContext: Session initialization timeout, setting loading to false');
             setLoading(false);
           }
-        }, 10000);
+        }, 15000);
 
-        // Add timeout to session retrieval
+        // Add timeout to session retrieval (secondary check)
         const sessionPromise = supabase.auth.getSession();
         const timeoutPromise = new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Session retrieval timeout')), 8000)
@@ -185,15 +195,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Clear local state as fallback
         setSession(null);
         setProfile(null);
-
-        // Clear any local storage related to auth if needed
-        try {
-          // Clear cart and watchlist data on logout
-          localStorage.removeItem('kalaMitra_cart');
-          localStorage.removeItem('kalaMitra_watchlist');
-        } catch (storageError) {
-          console.warn('Could not clear local storage:', storageError);
-        }
 
         console.log('AuthContext: Manual cleanup completed');
 

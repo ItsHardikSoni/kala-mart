@@ -54,11 +54,16 @@ const Login = () => {
       }
 
       console.log("Logged in user profile:", profile);
+      console.log("Redirecting to:", redirectPath);
 
       await refreshProfile();
 
       alert(`Welcome back, ${profile.name}!`);
-      navigate(redirectPath, { replace: true });
+
+      // Small delay to ensure auth state updates
+      setTimeout(() => {
+        navigate(redirectPath, { replace: true });
+      }, 500);
     } catch (err) {
       console.error(err);
       setError("Unexpected error occurred during login.");

@@ -111,18 +111,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   // Save to database whenever cart changes (debounced)
   useEffect(() => {
-    const saveCart = async () => {
-      if (user?.id && cartItems.length >= 0) {
-        // Add a small delay to avoid too many database calls
-        const timeoutId = setTimeout(() => {
-          saveCartToDB(user.id, cartItems);
-        }, 500);
+    if (!user?.id || cartItems.length === 0) return;
 
-        return () => clearTimeout(timeoutId);
-      }
-    };
+    const timeoutId = setTimeout(() => {
+      saveCartToDB(user.id, cartItems);
+    }, 500);
 
-    saveCart();
+    return () => clearTimeout(timeoutId);
   }, [cartItems, user?.id]);
 
   const addToCart = useCallback(async (item: CartItem) => {

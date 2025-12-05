@@ -109,9 +109,6 @@ const Account = () => {
       // Try a more aggressive logout approach
       try {
         console.log('Attempting fallback logout...');
-        // Clear local storage manually
-        localStorage.removeItem('kalaMitra_cart');
-        localStorage.removeItem('kalaMitra_watchlist');
 
         // Force redirect anyway
         window.location.href = "/";

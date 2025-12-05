@@ -114,18 +114,13 @@ export const WatchlistProvider = ({ children }: { children: ReactNode }) => {
 
   // Save to database whenever watchlist changes (debounced)
   useEffect(() => {
-    const saveWatchlist = async () => {
-      if (user?.id && watchlistItems.length >= 0) {
-        // Add a small delay to avoid too many database calls
-        const timeoutId = setTimeout(() => {
-          saveWatchlistToDB(user.id, watchlistItems);
-        }, 500);
+    if (!user?.id || watchlistItems.length === 0) return;
 
-        return () => clearTimeout(timeoutId);
-      }
-    };
+    const timeoutId = setTimeout(() => {
+      saveWatchlistToDB(user.id, watchlistItems);
+    }, 500);
 
-    saveWatchlist();
+    return () => clearTimeout(timeoutId);
   }, [watchlistItems, user?.id]);
 
   const addToWatchlist = useCallback(async (item: WatchlistItem) => {
