@@ -1,4 +1,5 @@
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,17 +8,53 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, Plus, Minus, ShoppingBag, IndianRupee } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, IndianRupee, AlertTriangle } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const Cart = () => {
-  const { cartItems, removeFromCart, updateQuantity, clearCart } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, clearCart, isLoading, refreshCart } = useCart();
+  const { profile } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+  const [updatingItem, setUpdatingItem] = useState<string | null>(null);
+  const [isAddressDialogOpen, setIsAddressDialogOpen] = useState(false);
+
+  // Check if user has complete delivery address
+  const hasCompleteAddress = () => {
+    return profile?.address?.street &&
+           profile?.address?.city &&
+           profile?.address?.state &&
+           profile?.address?.pinCode;
+  };
+
+  // Handle payment button click - check address first
+  const handlePaymentClick = () => {
+    if (!hasCompleteAddress()) {
+      setIsAddressDialogOpen(true);
+      return;
+    }
+
+    // Pre-populate delivery info with user's saved address
+    if (profile) {
+      setDeliveryInfo({
+        name: profile.name || '',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        address: profile.address?.street || '',
+        city: profile.address?.city || '',
+        state: profile.address?.state || '',
+        pinCode: profile.address?.pinCode || ''
+      });
+    }
+
+    setIsPaymentDialogOpen(true);
+  };
   const [deliveryInfo, setDeliveryInfo] = useState({
     name: '',
     email: '',
@@ -31,9 +68,27 @@ const Cart = () => {
   const totalPrice = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
 
-  const handleQuantityChange = (id: string, newQuantity: number) => {
+  const handleQuantityChange = async (id: string, newQuantity: number) => {
     if (newQuantity >= 1) {
-      updateQuantity(id, newQuantity);
+      setUpdatingItem(id);
+      try {
+        await updateQuantity(id, newQuantity);
+      } catch (error) {
+        console.error('Error updating quantity:', error);
+      } finally {
+        setUpdatingItem(null);
+      }
+    }
+  };
+
+  const handleRemoveFromCart = async (id: string) => {
+    setUpdatingItem(id);
+    try {
+      await removeFromCart(id);
+    } catch (error) {
+      console.error('Error removing item from cart:', error);
+    } finally {
+      setUpdatingItem(null);
     }
   };
 
@@ -41,7 +96,7 @@ const Cart = () => {
     setIsPaymentDialogOpen(true);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     // Validate delivery info
     if (!deliveryInfo.name || !deliveryInfo.email || !deliveryInfo.phone || !deliveryInfo.address || !deliveryInfo.city || !deliveryInfo.state || !deliveryInfo.pinCode) {
       alert('Please fill in all delivery information fields.');
@@ -51,7 +106,15 @@ const Cart = () => {
     // This would normally integrate with a payment gateway
     alert(`Order confirmed!\n\nDelivery Details:\nName: ${deliveryInfo.name}\nEmail: ${deliveryInfo.email}\nPhone: ${deliveryInfo.phone}\nAddress: ${deliveryInfo.address}, ${deliveryInfo.city}, ${deliveryInfo.state} - ${deliveryInfo.pinCode}\n\nPayment of ₹${totalPrice.toLocaleString()} for ${totalItems} items will be processed. This is a demo - payment integration would be added here.`);
     setIsPaymentDialogOpen(false);
-    clearCart(); // Clear cart after successful payment
+    await clearCart(); // Clear cart after successful payment
+  };
+
+  const handleClearCart = async () => {
+    try {
+      await clearCart();
+    } catch (error) {
+      console.error('Error clearing cart:', error);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -75,10 +138,16 @@ const Cart = () => {
               {t('Your Cart')}
             </h1>
             <p className="text-lg text-muted-foreground">
-              {cartItems.length === 0
-                ? t('Your cart is currently empty. Start adding some amazing crafts!')
-                : `${totalItems} ${totalItems === 1 ? t('item') : t('items')} in your cart`
-              }
+              {isLoading ? (
+                <span className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2"></div>
+                  {t('Loading cart...')}
+                </span>
+              ) : cartItems.length === 0 ? (
+                t('Your cart is currently empty. Start adding some amazing crafts!')
+              ) : (
+                `${totalItems} ${totalItems === 1 ? t('item') : t('items')} in your cart`
+              )}
             </p>
           </div>
 
@@ -127,15 +196,23 @@ const Cart = () => {
                                 size="sm"
                                 className="h-6 w-6 p-0"
                                 onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                                disabled={updatingItem === item.id || item.quantity <= 1}
                               >
                                 <Minus className="h-3 w-3" />
                               </Button>
-                              <span className="w-8 text-center">{item.quantity}</span>
+                              <span className="w-8 text-center">
+                                {updatingItem === item.id ? (
+                                  <div className="animate-spin rounded-full h-3 w-3 border-b border-primary mx-auto"></div>
+                                ) : (
+                                  item.quantity
+                                )}
+                              </span>
                               <Button
                                 variant="outline"
                                 size="sm"
                                 className="h-6 w-6 p-0"
                                 onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                                disabled={updatingItem === item.id}
                               >
                                 <Plus className="h-3 w-3" />
                               </Button>
@@ -163,11 +240,12 @@ const Cart = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => removeFromCart(item.id)}
+                            onClick={() => handleRemoveFromCart(item.id)}
+                            disabled={updatingItem === item.id}
                             className="text-red-600 hover:text-red-700 hover:bg-red-50"
                           >
                             <Trash2 className="h-4 w-4 mr-1" />
-                            {t('Remove')}
+                            {updatingItem === item.id ? t('Removing...') : t('Remove')}
                           </Button>
                         </div>
                       </div>
@@ -210,12 +288,36 @@ const Cart = () => {
                     </div>
 
                     <div className="space-y-2 pt-4">
+                      {/* Address Required Dialog */}
+                      <Dialog open={isAddressDialogOpen} onOpenChange={setIsAddressDialogOpen}>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                              <AlertTriangle className="h-5 w-5 text-orange-500" />
+                              {t('Delivery Address Required')}
+                            </DialogTitle>
+                          </DialogHeader>
+                          <div className="py-4">
+                            <p className="text-muted-foreground mb-4">
+                              {t('You need to add your delivery address before placing an order. Please update your profile with complete address information.')}
+                            </p>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="outline" onClick={() => setIsAddressDialogOpen(false)}>
+                                {t('Cancel')}
+                              </Button>
+                              <Button onClick={() => navigate('/account')} className="btn-heritage">
+                                {t('Add Address')}
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+
+                      {/* Payment Dialog */}
                       <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button className="w-full btn-heritage">
-                            {t('Proceed to Payment')}
-                          </Button>
-                        </DialogTrigger>
+                        <Button onClick={handlePaymentClick} className="w-full btn-heritage">
+                          {t('Proceed to Payment')}
+                        </Button>
                         <DialogContent className="sm:max-w-md">
                           <DialogHeader>
                             <DialogTitle>{t('Delivery Information')}</DialogTitle>
@@ -342,7 +444,7 @@ const Cart = () => {
                       <Button
                         variant="outline"
                         className="w-full"
-                        onClick={clearCart}
+                        onClick={handleClearCart}
                       >
                         {t('Clear Cart')}
                       </Button>

@@ -1,3 +1,4 @@
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,17 +22,48 @@ interface Product {
 }
 
 const Watchlist = () => {
-  const { watchlistItems, removeFromWatchlist, clearWatchlist } = useWatchlist();
+  const { watchlistItems, removeFromWatchlist, clearWatchlist, isLoading, refreshWatchlist } = useWatchlist();
   const { addToCart } = useCart();
   const { t } = useTranslation();
 
-  const handleAddToCart = (product: Product) => {
-    addToCart({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: 1
-    });
+  const [updatingItem, setUpdatingItem] = React.useState<string | null>(null);
+
+  const handleAddToCart = async (product: Product) => {
+    setUpdatingItem(product.id);
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: 1,
+        image: product.image,
+        category: product.category,
+        region: product.region
+      });
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+    } finally {
+      setUpdatingItem(null);
+    }
+  };
+
+  const handleRemoveFromWatchlist = async (id: string) => {
+    setUpdatingItem(id);
+    try {
+      await removeFromWatchlist(id);
+    } catch (error) {
+      console.error('Error removing from watchlist:', error);
+    } finally {
+      setUpdatingItem(null);
+    }
+  };
+
+  const handleClearWatchlist = async () => {
+    try {
+      await clearWatchlist();
+    } catch (error) {
+      console.error('Error clearing watchlist:', error);
+    }
   };
 
   return (
@@ -48,10 +80,16 @@ const Watchlist = () => {
               {t('Saved Items')}
             </h1>
             <p className="text-lg text-muted-foreground">
-              {watchlistItems.length === 0
-                ? t('Your watchlist is currently empty. Start adding items you love!')
-                : `${watchlistItems.length} ${watchlistItems.length === 1 ? t('item') : t('items')} in your watchlist`
-              }
+              {isLoading ? (
+                <span className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2"></div>
+                  {t('Loading watchlist...')}
+                </span>
+              ) : watchlistItems.length === 0 ? (
+                t('Your watchlist is currently empty. Start adding items you love!')
+              ) : (
+                `${watchlistItems.length} ${watchlistItems.length === 1 ? t('item') : t('items')} in your watchlist`
+              )}
             </p>
           </div>
 
@@ -93,7 +131,8 @@ const Watchlist = () => {
                           variant="ghost"
                           size="sm"
                           className="absolute top-4 left-4 bg-card/90 backdrop-blur-sm hover:bg-card/95 p-2"
-                          onClick={() => removeFromWatchlist(item.id)}
+                          onClick={() => handleRemoveFromWatchlist(item.id)}
+                          disabled={updatingItem === item.id}
                         >
                           <Heart className="h-4 w-4 fill-red-500 text-red-500" />
                         </Button>
@@ -124,14 +163,16 @@ const Watchlist = () => {
                         <Button
                           className="flex-1 btn-heritage"
                           onClick={() => handleAddToCart(item)}
+                          disabled={updatingItem === item.id}
                         >
                           <ShoppingBag className="mr-2 h-4 w-4" />
-                          {t('Add to Cart')}
+                          {updatingItem === item.id ? t('Adding...') : t('Add to Cart')}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => removeFromWatchlist(item.id)}
+                          onClick={() => handleRemoveFromWatchlist(item.id)}
+                          disabled={updatingItem === item.id}
                           className="text-red-600 hover:text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -146,7 +187,7 @@ const Watchlist = () => {
               <div className="flex justify-center gap-4">
                 <Button
                   variant="outline"
-                  onClick={clearWatchlist}
+                  onClick={handleClearWatchlist}
                   className="text-red-600 hover:text-red-700 hover:bg-red-50"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
