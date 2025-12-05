@@ -1,0 +1,37 @@
+# KalaMitra Bazaar Online - Redirect Rules
+# This file handles URL redirects for SEO, user experience, and proper routing
+
+# SPA fallback - redirect all routes to index.html for client-side routing
+/*    /index.html   200
+
+# Footer link redirects (for SEO and direct access)
+/cancellation-refunds    /cancellation-refunds    200
+/terms-and-conditions    /terms-and-conditions    200
+/shipping               /shipping               200
+/privacy                /privacy                200
+/contact-us             /contact-us             200
+/faq                    /faq                    200
+
+# Legacy URL redirects (if needed in future)
+# /old-url    /new-url    301
+
+# API redirects (if you have external APIs)
+# /api/*      https://api.kalamitra.in/:splat    200
+
+# Security headers (additional security)
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Comments and documentation:
+# - Format: [from] [to] [status]
+# - Status codes: 200 (rewrite), 301 (permanent redirect), 302 (temporary redirect)
+# - /* is a wildcard that matches all routes
+# - /index.html is your React app entry point
+# - Security headers help protect against common web vulnerabilities
+
+# For production deployment:
+# - Netlify: Uses _redirects file automatically
+# - Vercel: Uses vercel.json or _redirects
+# - Other platforms: Check their documentation for redirect configuration

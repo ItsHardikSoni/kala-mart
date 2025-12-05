@@ -8,12 +8,71 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, Plus, Minus, ShoppingBag, IndianRupee, AlertTriangle } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, IndianRupee, AlertTriangle, CreditCard, Truck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/supabaseClient';
+
+/*
+ * SECURITY WARNING:
+ * This code contains a live Razorpay key in the frontend.
+ * For production applications, API keys should NEVER be exposed in client-side code.
+ * Instead, implement payment processing through your backend server.
+ *
+ * Proper Implementation:
+ * 1. Move Razorpay key to your backend server
+ * 2. Create API endpoints for payment creation and verification
+ * 3. Use server-side rendering or API calls for payment processing
+ * 4. Store sensitive keys as environment variables on the server
+ *
+ * Current setup is for demonstration purposes only.
+ */
+
+// Razorpay type declarations
+interface RazorpayResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayErrorResponse {
+  error: {
+    code: string;
+    description: string;
+    source: string;
+    step: string;
+    reason: string;
+  };
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  handler: (response: RazorpayResponse) => void;
+  prefill?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+  };
+  theme?: {
+    color?: string;
+  };
+}
+
+declare global {
+  interface Window {
+    Razorpay: new (options: RazorpayOptions) => {
+      open: () => void;
+      on: (event: string, handler: (response: RazorpayErrorResponse | RazorpayResponse) => void) => void;
+    };
+  }
+}
 
 const Cart = () => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, isLoading, refreshCart } = useCart();
@@ -21,9 +80,12 @@ const Cart = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
+  const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false);
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [updatingItem, setUpdatingItem] = useState<string | null>(null);
   const [isAddressDialogOpen, setIsAddressDialogOpen] = useState(false);
+  const [paymentType, setPaymentType] = useState<'cod' | 'online'>('cod');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   // Check if user has complete delivery address
   const hasCompleteAddress = () => {
@@ -33,13 +95,8 @@ const Cart = () => {
            profile?.address?.pinCode;
   };
 
-  // Handle payment button click - check address first
-  const handlePaymentClick = () => {
-    if (!hasCompleteAddress()) {
-      setIsAddressDialogOpen(true);
-      return;
-    }
-
+  // Handle proceed to payment button click
+  const handleProceedToPayment = () => {
     // Pre-populate delivery info with user's saved address
     if (profile) {
       setDeliveryInfo({
@@ -52,7 +109,19 @@ const Cart = () => {
         pinCode: profile.address?.pinCode || ''
       });
     }
+    setIsDeliveryDialogOpen(true);
+  };
 
+  // Handle delivery info submission and proceed to payment
+  const handleDeliverySubmit = () => {
+    // Validate delivery info
+    if (!deliveryInfo.name || !deliveryInfo.email || !deliveryInfo.phone || !deliveryInfo.address || !deliveryInfo.city || !deliveryInfo.state || !deliveryInfo.pinCode) {
+      alert('Please fill in all delivery information fields.');
+      return;
+    }
+
+    // Close delivery dialog and open payment dialog
+    setIsDeliveryDialogOpen(false);
     setIsPaymentDialogOpen(true);
   };
   const [deliveryInfo, setDeliveryInfo] = useState({
@@ -67,6 +136,26 @@ const Cart = () => {
 
   const totalPrice = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
+
+  // Load Razorpay script
+  useEffect(() => {
+    const loadRazorpay = () => {
+      if (!window.Razorpay) {
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.async = true;
+        script.onload = () => {
+          console.log('Razorpay SDK loaded successfully');
+        };
+        script.onerror = () => {
+          console.error('Failed to load Razorpay SDK');
+        };
+        document.body.appendChild(script);
+      }
+    };
+
+    loadRazorpay();
+  }, []);
 
   const handleQuantityChange = async (id: string, newQuantity: number) => {
     if (newQuantity >= 1) {
@@ -97,16 +186,67 @@ const Cart = () => {
   };
 
   const handleConfirmPayment = async () => {
+    // Validate cart is not empty
+    if (cartItems.length === 0) {
+      alert('Your cart is empty. Please add items before placing an order.');
+      return;
+    }
+
+    // Validate user authentication
+    if (!profile?.id) {
+      alert('You must be logged in to place an order. Please log in and try again.');
+      return;
+    }
+
     // Validate delivery info
     if (!deliveryInfo.name || !deliveryInfo.email || !deliveryInfo.phone || !deliveryInfo.address || !deliveryInfo.city || !deliveryInfo.state || !deliveryInfo.pinCode) {
       alert('Please fill in all delivery information fields.');
       return;
     }
 
-    // This would normally integrate with a payment gateway
-    alert(`Order confirmed!\n\nDelivery Details:\nName: ${deliveryInfo.name}\nEmail: ${deliveryInfo.email}\nPhone: ${deliveryInfo.phone}\nAddress: ${deliveryInfo.address}, ${deliveryInfo.city}, ${deliveryInfo.state} - ${deliveryInfo.pinCode}\n\nPayment of ₹${totalPrice.toLocaleString()} for ${totalItems} items will be processed. This is a demo - payment integration would be added here.`);
-    setIsPaymentDialogOpen(false);
-    await clearCart(); // Clear cart after successful payment
+    setIsProcessingPayment(true);
+
+    try {
+      console.log('Starting payment process with type:', paymentType);
+      console.log('Cart items:', cartItems.length, 'items');
+      console.log('Total price:', totalPrice);
+
+      if (paymentType === 'online') {
+        // Handle Razorpay payment
+        console.log('Processing online payment...');
+        await handleRazorpayPayment();
+      } else {
+        // Handle COD - directly create order
+        console.log('Processing COD order...');
+        await createOrder();
+      }
+
+      // Success message
+      const paymentMessage = paymentType === 'cod'
+        ? 'Cash on Delivery'
+        : `Online Payment (Razorpay)`;
+
+      alert(`🎉 Order confirmed successfully!\n\nPayment Type: ${paymentMessage}\nDelivery Details:\nName: ${deliveryInfo.name}\nEmail: ${deliveryInfo.email}\nPhone: ${deliveryInfo.phone}\nAddress: ${deliveryInfo.address}, ${deliveryInfo.city}, ${deliveryInfo.state} - ${deliveryInfo.pinCode}\n\nTotal: ₹${totalPrice.toLocaleString()} for ${totalItems} items\n\nThank you for shopping with KalaMitra!`);
+
+      console.log('Order completed successfully:', {
+        paymentType,
+        totalAmount: totalPrice,
+        itemCount: totalItems,
+        deliveryInfo
+      });
+
+      setIsPaymentDialogOpen(false);
+      await clearCart(); // Clear cart after successful order
+
+      // Redirect to home or order confirmation page
+      navigate('/');
+
+    } catch (error) {
+      console.error('Payment failed:', error);
+      alert('Payment failed. Please try again.');
+    } finally {
+      setIsProcessingPayment(false);
+    }
   };
 
   const handleClearCart = async () => {
@@ -115,6 +255,166 @@ const Cart = () => {
     } catch (error) {
       console.error('Error clearing cart:', error);
     }
+  };
+
+  // Create order in database
+  const createOrder = async (paymentDetails?: {
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    razorpaySignature?: string;
+  }) => {
+    try {
+      // Validate user authentication
+      if (!profile?.id) {
+        throw new Error('User not authenticated. Please log in to place an order.');
+      }
+
+      // Validate cart is not empty
+      if (cartItems.length === 0) {
+        throw new Error('Cart is empty. Cannot create order.');
+      }
+
+      console.log('Creating order for user:', profile.id);
+      console.log('Payment type:', paymentType);
+      console.log('Payment details:', paymentDetails);
+
+      // Generate order number
+      const now = new Date();
+      const orderNumber = `ORD-${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}${now.getDate().toString().padStart(2, '0')}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+
+      console.log('Generated order number:', orderNumber);
+
+      const orderData = {
+        order_number: orderNumber,
+        user_id: profile.id, // Use profile.id directly (not optional)
+        total_amount: totalPrice,
+        payment_type: paymentType,
+        payment_status: paymentType === 'cod' ? 'pending' : (paymentDetails ? 'completed' : 'pending'),
+        delivery_name: deliveryInfo.name,
+        delivery_email: deliveryInfo.email,
+        delivery_phone: deliveryInfo.phone,
+        delivery_address: deliveryInfo.address,
+        delivery_city: deliveryInfo.city,
+        delivery_state: deliveryInfo.state,
+        delivery_pincode: deliveryInfo.pinCode,
+        order_items: cartItems.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          image: item.image,
+          category: item.category,
+          region: item.region
+        })),
+        razorpay_order_id: paymentDetails?.razorpayOrderId,
+        razorpay_payment_id: paymentDetails?.razorpayPaymentId,
+        razorpay_signature: paymentDetails?.razorpaySignature
+      };
+
+      console.log('Order data:', orderData);
+
+      const { data, error } = await supabase
+        .from('orders')
+        .insert([orderData])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase error creating order:', error);
+        throw error;
+      }
+
+      console.log('Order created successfully:', data);
+      return data;
+    } catch (error) {
+      console.error('Error creating order:', error);
+      throw error;
+    }
+  };
+
+  // Handle Razorpay payment
+  const handleRazorpayPayment = () => {
+    return new Promise((resolve, reject) => {
+      if (!window.Razorpay) {
+        console.error('Razorpay SDK not loaded');
+        alert('Razorpay SDK not loaded. Please refresh the page and try again.');
+        reject(new Error('Razorpay SDK not loaded'));
+        return;
+      }
+
+      console.log('Initializing Razorpay payment...');
+
+      // Validate payment details
+      if (totalPrice <= 0) {
+        throw new Error('Invalid payment amount');
+      }
+
+      if (cartItems.length === 0) {
+        throw new Error('No items in cart');
+      }
+
+      const options = {
+        // key: 'rzp_live_RnvBQkUukwBxhi', // Razorpay Live Key ID - For production use, move to backend
+        key: 'rzp_test_RnvXIbng3PnFVJ', // Razorpay Test Key ID - For testing purposes
+        amount: Math.round(totalPrice * 100), // Amount in paisa (ensure integer)
+        currency: 'INR',
+        name: 'KalaMitra Bazaar',
+        description: `Order Payment - ${totalItems} items`,
+        order_id: undefined, // Let Razorpay generate order ID
+        handler: async function (response: RazorpayResponse) {
+          try {
+            console.log('Razorpay payment successful:', response);
+
+            // Validate payment response
+            if (!response.razorpay_payment_id) {
+              throw new Error('Payment ID missing from response');
+            }
+
+            // Create order with payment details
+            const order = await createOrder({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            });
+
+            console.log('Order created successfully:', order);
+            resolve(order);
+          } catch (error) {
+            console.error('Error processing payment:', error);
+            reject(error);
+          }
+        },
+        modal: {
+          ondismiss: function() {
+            console.log('Payment modal dismissed by user');
+          }
+        },
+        prefill: {
+          name: deliveryInfo.name,
+          email: deliveryInfo.email,
+          contact: deliveryInfo.phone
+        },
+        theme: {
+          color: '#2563eb'
+        }
+      };
+
+      const rzp = new window.Razorpay(options);
+
+      rzp.on('payment.failed', function (response: RazorpayErrorResponse) {
+        console.error('Payment failed:', response);
+        alert('Payment failed. Please try again.');
+        reject(new Error('Payment failed: ' + response.error.description));
+      });
+
+      try {
+        rzp.open();
+        console.log('Razorpay modal opened successfully');
+      } catch (error) {
+        console.error('Error opening Razorpay modal:', error);
+        reject(new Error('Failed to open payment modal'));
+      }
+    });
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -287,6 +587,15 @@ const Cart = () => {
                       </div>
                     </div>
 
+                    {/* Proceed to Checkout Button */}
+                    <Button
+                      onClick={handleProceedToPayment}
+                      className="w-full btn-heritage mt-6"
+                      size="lg"
+                    >
+                      {t('Proceed to Checkout')}
+                    </Button>
+
                     <div className="space-y-2 pt-4">
                       {/* Address Required Dialog */}
                       <Dialog open={isAddressDialogOpen} onOpenChange={setIsAddressDialogOpen}>
@@ -313,30 +622,27 @@ const Cart = () => {
                         </DialogContent>
                       </Dialog>
 
-                      {/* Payment Dialog */}
-                      <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
-                        <Button onClick={handlePaymentClick} className="w-full btn-heritage">
-                          {t('Proceed to Payment')}
-                        </Button>
-                        <DialogContent className="sm:max-w-md">
+                      {/* Delivery Information Dialog */}
+                      <Dialog open={isDeliveryDialogOpen} onOpenChange={setIsDeliveryDialogOpen}>
+                        <DialogContent className="sm:max-w-lg">
                           <DialogHeader>
                             <DialogTitle>{t('Delivery Information')}</DialogTitle>
                           </DialogHeader>
                           <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-2 gap-4">
                               <div className="space-y-2">
-                                <Label htmlFor="name">{t('Full Name')}</Label>
+                                <Label htmlFor="delivery-name">{t('Full Name')}</Label>
                                 <Input
-                                  id="name"
+                                  id="delivery-name"
                                   value={deliveryInfo.name}
                                   onChange={(e) => handleInputChange('name', e.target.value)}
                                   placeholder="Enter your full name"
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor="email">{t('Email')}</Label>
+                                <Label htmlFor="delivery-email">{t('Email')}</Label>
                                 <Input
-                                  id="email"
+                                  id="delivery-email"
                                   type="email"
                                   value={deliveryInfo.email}
                                   onChange={(e) => handleInputChange('email', e.target.value)}
@@ -345,35 +651,35 @@ const Cart = () => {
                               </div>
                             </div>
                             <div className="space-y-2">
-                              <Label htmlFor="phone">{t('Phone Number')}</Label>
+                              <Label htmlFor="delivery-phone">{t('Phone Number')}</Label>
                               <Input
-                                id="phone"
+                                id="delivery-phone"
                                 value={deliveryInfo.phone}
                                 onChange={(e) => handleInputChange('phone', e.target.value)}
                                 placeholder="Enter your phone number"
                               />
                             </div>
                             <div className="space-y-2">
-                              <Label htmlFor="address">{t('Address')}</Label>
+                              <Label htmlFor="delivery-address">{t('Address')}</Label>
                               <Input
-                                id="address"
+                                id="delivery-address"
                                 value={deliveryInfo.address}
                                 onChange={(e) => handleInputChange('address', e.target.value)}
                                 placeholder="Enter your full address"
                               />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                               <div className="space-y-2">
-                                <Label htmlFor="city">{t('City')}</Label>
+                                <Label htmlFor="delivery-city">{t('City')}</Label>
                                 <Input
-                                  id="city"
+                                  id="delivery-city"
                                   value={deliveryInfo.city}
                                   onChange={(e) => handleInputChange('city', e.target.value)}
-                                  placeholder="Enter city"
+                                  placeholder="City"
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor="state">{t('State')}</Label>
+                                <Label htmlFor="delivery-state">{t('State')}</Label>
                                 <Select value={deliveryInfo.state} onValueChange={(value) => handleInputChange('state', value)}>
                                   <SelectTrigger>
                                     <SelectValue placeholder="Select state" />
@@ -419,24 +725,118 @@ const Cart = () => {
                                   </SelectContent>
                                 </Select>
                               </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="delivery-pinCode">{t('Pin Code')}</Label>
+                                <Input
+                                  id="delivery-pinCode"
+                                  value={deliveryInfo.pinCode}
+                                  onChange={(e) => handleInputChange('pinCode', e.target.value)}
+                                  placeholder="Pin code"
+                                  maxLength={6}
+                                />
+                              </div>
                             </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="pinCode">{t('Pin Code')}</Label>
-                              <Input
-                                id="pinCode"
-                                value={deliveryInfo.pinCode}
-                                onChange={(e) => handleInputChange('pinCode', e.target.value)}
-                                placeholder="Enter pin code"
-                                maxLength={6}
-                              />
+                          </div>
+                          <div className="flex justify-end gap-2">
+                            <Button variant="outline" onClick={() => setIsDeliveryDialogOpen(false)}>
+                              {t('Cancel')}
+                            </Button>
+                            <Button onClick={handleDeliverySubmit} className="btn-heritage">
+                              {t('Continue to Payment')}
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+
+                      {/* Payment Method Dialog */}
+                      <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>{t('Payment Method')}</DialogTitle>
+                          </DialogHeader>
+                          <div className="grid gap-4 py-4">
+                            {/* Order Summary */}
+                            <div className="bg-muted/50 rounded-lg p-4">
+                              <h3 className="font-semibold mb-2">{t('Order Summary')}</h3>
+                              <div className="space-y-1 text-sm">
+                                <div className="flex justify-between">
+                                  <span>{t('Items')} ({totalItems}):</span>
+                                  <span>₹{totalPrice.toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>{t('Shipping')}:</span>
+                                  <span className="text-green-600">{t('Free')}</span>
+                                </div>
+                                <Separator className="my-2" />
+                                <div className="flex justify-between font-semibold">
+                                  <span>{t('Total')}:</span>
+                                  <span>₹{totalPrice.toLocaleString()}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Delivery Info Summary */}
+                            <div className="bg-muted/50 rounded-lg p-4">
+                              <h3 className="font-semibold mb-2">{t('Delivery Address')}</h3>
+                              <div className="text-sm text-muted-foreground">
+                                <p className="font-medium text-foreground">{deliveryInfo.name}</p>
+                                <p>{deliveryInfo.address}</p>
+                                <p>{deliveryInfo.city}, {deliveryInfo.state} - {deliveryInfo.pinCode}</p>
+                                <p>{deliveryInfo.phone} | {deliveryInfo.email}</p>
+                              </div>
+                            </div>
+                            {/* Payment Type Selection */}
+                            <div className="space-y-3">
+                              <Label className="text-base font-semibold">{t('Payment Method')}</Label>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div
+                                  className={`border rounded-lg p-3 cursor-pointer transition-all ${
+                                    paymentType === 'cod'
+                                      ? 'border-primary bg-primary/5'
+                                      : 'border-border hover:border-primary/50'
+                                  }`}
+                                  onClick={() => setPaymentType('cod')}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <Truck className="h-5 w-5 text-primary" />
+                                    <div>
+                                      <p className="font-medium">{t('Cash on Delivery')}</p>
+                                      <p className="text-sm text-muted-foreground">{t('Pay when you receive')}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  className={`border rounded-lg p-3 cursor-pointer transition-all ${
+                                    paymentType === 'online'
+                                      ? 'border-primary bg-primary/5'
+                                      : 'border-border hover:border-primary/50'
+                                  }`}
+                                  onClick={() => setPaymentType('online')}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <CreditCard className="h-5 w-5 text-primary" />
+                                    <div>
+                                      <p className="font-medium">{t('Online Payment')}</p>
+                                      <p className="text-sm text-muted-foreground">{t('Secure payment via Razorpay')}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                           </div>
                           <div className="flex justify-end gap-2">
                             <Button variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
-                              {t('Cancel')}
+                              {t('Back')}
                             </Button>
-                            <Button onClick={handleConfirmPayment} className="btn-heritage">
-                              {t('Confirm Payment')}
+                            <Button onClick={handleConfirmPayment} className="btn-heritage" disabled={isProcessingPayment}>
+                              {isProcessingPayment ? (
+                                <span className="flex items-center gap-2">
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                  {t('Processing...')}
+                                </span>
+                              ) : (
+                                paymentType === 'cod' ? t('Place Order') : t('Pay Now')
+                              )}
                             </Button>
                           </div>
                         </DialogContent>

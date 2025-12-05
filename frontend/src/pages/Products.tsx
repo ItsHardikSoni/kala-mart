@@ -27,7 +27,7 @@ const productsData = {
       id: "mp1",
       name: "Traditional Madhubani Wall Art",
       description: "Hand-painted Mithila art depicting traditional motifs and patterns. Perfect for home decor and cultural enthusiasts.",
-      price: 2500,
+      price: 1,
       image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400",
       rating: 4.9,
       category: "Madhubani Paintings",

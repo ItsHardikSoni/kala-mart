@@ -158,10 +158,13 @@ const Footer = () => {
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm text-accent-foreground/60">
               <p>{t('© 2024 KalaMitra. All rights reserved.')}</p>
-              <div className="flex space-x-4">
-                <a href="#" className="hover:text-accent-foreground transition-colors">{t('Privacy Policy')}</a>
-                <a href="#" className="hover:text-accent-foreground transition-colors">{t('Terms of Service')}</a>
-                <a href="#" className="hover:text-accent-foreground transition-colors">{t('Cookie Policy')}</a>
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                <a href="/cancellation-refunds" className="hover:text-accent-foreground transition-colors">{t('Cancellation & Refunds')}</a>
+                <a href="/terms-and-conditions" className="hover:text-accent-foreground transition-colors">{t('Terms and Conditions')}</a>
+                <a href="/shipping" className="hover:text-accent-foreground transition-colors">{t('Shipping')}</a>
+                <a href="/privacy" className="hover:text-accent-foreground transition-colors">{t('Privacy')}</a>
+                <a href="/contact-us" className="hover:text-accent-foreground transition-colors">{t('Contact Us')}</a>
+                <a href="/faq" className="hover:text-accent-foreground transition-colors">{t('FAQ')}</a>
               </div>
             </div>
             

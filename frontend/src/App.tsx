@@ -28,6 +28,12 @@ import RegionDetail from "./pages/RegionDetail";
 import SubmitRegion from "./pages/SubmitRegion";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import CancellationRefunds from "./pages/CancellationRefunds";
+import TermsAndConditions from "./pages/TermsAndConditions";
+import Shipping from "./pages/Shipping";
+import Privacy from "./pages/Privacy";
+import ContactUs from "./pages/ContactUs";
+import FAQ from "./pages/FAQ";
 
 const queryClient = new QueryClient();
 
@@ -90,11 +96,16 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
-              <Route path="/blog" element={<Blog />} />
               <Route path="/regions" element={<Regions />} />
               <Route path="/regions/:regionName" element={<RegionDetail />} />
               <Route path="/stories" element={<Stories />} />
               <Route path="/submit-region" element={<SubmitRegion />} />
+              <Route path="/cancellation-refunds" element={<CancellationRefunds />} />
+              <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+              <Route path="/shipping" element={<Shipping />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/contact-us" element={<ContactUs />} />
+              <Route path="/faq" element={<FAQ />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

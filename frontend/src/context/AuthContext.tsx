@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import type { Session, User, AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/supabaseClient";
 
 type UserProfile = {
@@ -68,35 +68,95 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let isMounted = true;
+    let initTimeout: NodeJS.Timeout;
 
     const initialiseSession = async () => {
-      const {
-        data: { session: initialSession },
-      } = await supabase.auth.getSession();
+      try {
+        console.log('AuthContext: Initializing session...');
 
-      if (!isMounted) return;
+        // Set a timeout to prevent indefinite loading (10 seconds)
+        initTimeout = setTimeout(() => {
+          if (isMounted) {
+            console.warn('AuthContext: Session initialization timeout, setting loading to false');
+            setLoading(false);
+          }
+        }, 10000);
 
-      setSession(initialSession ?? null);
-      await resolveProfile(initialSession ?? null);
-      setLoading(false);
+        // Add timeout to session retrieval
+        const sessionPromise = supabase.auth.getSession();
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Session retrieval timeout')), 8000)
+        );
+
+        let initialSession: Session | null = null;
+        let sessionError: AuthError | null = null;
+
+        try {
+          const result = await Promise.race([sessionPromise, timeoutPromise]);
+          initialSession = result.data.session;
+          sessionError = result.error;
+        } catch (error) {
+          console.error('AuthContext: Session retrieval timeout or error:', error);
+          // Continue with null session
+        }
+
+        if (sessionError) {
+          console.error('AuthContext: Session error:', sessionError);
+          // Continue anyway - don't fail the entire initialization
+        }
+
+        if (!isMounted) return;
+
+        console.log('AuthContext: Session retrieved:', !!initialSession);
+        setSession(initialSession ?? null);
+
+        if (initialSession?.user) {
+          await resolveProfile(initialSession);
+        } else {
+          setProfile(null);
+        }
+
+      } catch (error) {
+        console.error('AuthContext: Initialization error:', error);
+        if (isMounted) {
+          setSession(null);
+          setProfile(null);
+        }
+      } finally {
+        if (isMounted) {
+          clearTimeout(initTimeout);
+          setLoading(false);
+          console.log('AuthContext: Initialization complete');
+        }
+      }
     };
 
     void initialiseSession();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_, nextSession) => {
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!isMounted) {
         return;
       }
 
-      setSession(nextSession ?? null);
-      await resolveProfile(nextSession ?? null);
-      setLoading(false);
+      console.log('AuthContext: Auth state changed:', event, !!nextSession);
+
+      try {
+        setSession(nextSession ?? null);
+        await resolveProfile(nextSession ?? null);
+      } catch (error) {
+        console.error('AuthContext: Auth state change error:', error);
+        setSession(null);
+        setProfile(null);
+      } finally {
+        setLoading(false);
+      }
     });
 
     return () => {
       isMounted = false;
+      clearTimeout(initTimeout);
       subscription.unsubscribe();
     };
   }, [resolveProfile]);
@@ -122,14 +182,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Try to clear session manually if Supabase fails
         console.log('AuthContext: Attempting manual session cleanup...');
 
-        // This is a fallback - sometimes Supabase signOut fails but we can still clear local state
-        // The auth state change listener will handle the rest
+        // Clear local state as fallback
+        setSession(null);
+        setProfile(null);
+
+        // Clear any local storage related to auth if needed
+        try {
+          // Clear cart and watchlist data on logout
+          localStorage.removeItem('kalaMitra_cart');
+          localStorage.removeItem('kalaMitra_watchlist');
+        } catch (storageError) {
+          console.warn('Could not clear local storage:', storageError);
+        }
+
+        console.log('AuthContext: Manual cleanup completed');
 
       } else {
         console.log('AuthContext: Supabase sign out successful');
       }
     } catch (error) {
       console.error("AuthContext: Unexpected error during sign out:", error);
+
+      // Final fallback - ensure local state is cleared
+      console.log('AuthContext: Clearing state due to unexpected error...');
+      setSession(null);
+      setProfile(null);
+
       // Don't throw here - let the caller handle it
     }
   }, []);

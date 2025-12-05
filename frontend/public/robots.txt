@@ -1,14 +1,55 @@
+# KalaMitra Bazaar Online - Robots.txt
+# This file tells search engine crawlers which pages they can access
+
+# Allow all crawlers to access the site
+User-agent: *
+Allow: /
+
+# Specific bot allowances (optional but good practice)
 User-agent: Googlebot
 Allow: /
 
 User-agent: Bingbot
 Allow: /
 
+User-agent: Slurp
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
+# Social media crawlers
 User-agent: Twitterbot
 Allow: /
 
 User-agent: facebookexternalhit
 Allow: /
 
-User-agent: *
+User-agent: LinkedInBot
 Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+# Disallow admin areas and sensitive content (if any)
+# Disallow: /admin/
+# Disallow: /api/private/
+
+# Sitemap location (uncomment when you have a sitemap)
+# Sitemap: https://kalamitra.in/sitemap.xml
+
+# Crawl delay (optional - reduces server load)
+Crawl-delay: 1
+
+# Comments and documentation:
+# - This robots.txt allows all search engines to crawl your site
+# - Social media crawlers are allowed for proper link previews
+# - Add Disallow rules for private areas when needed
+# - Consider adding a sitemap URL when you create one
+# - Crawl-delay helps prevent overwhelming your server
