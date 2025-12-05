@@ -8,8 +8,8 @@ import { AuthProvider } from "@/context/AuthContext";
 import { WatchlistProvider } from "@/context/WatchlistContext";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
+import ScrollToTop from "@/components/ScrollToTop";
 import Index from "./pages/Index";
-// import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -21,11 +21,11 @@ import Artisans from "./pages/Artisans";
 import Categories from "./pages/Categories";
 import CategoryDetail from "./pages/CategoryDetail";
 import Products from "./pages/Products";
+import Stories from "./pages/Stories";
 import Watchlist from "./pages/Watchlist";
 import Regions from "./pages/Regions";
 import RegionDetail from "./pages/RegionDetail";
 import SubmitRegion from "./pages/SubmitRegion";
-import Stories from "./pages/Stories";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 
@@ -40,18 +40,9 @@ const App = () => (
         <CartProvider>
           <WatchlistProvider>
             <BrowserRouter>
+              <ScrollToTop />
             <Routes>
-              <Route path="/" element={<Index />} />
-              {/* Dashboard route is disabled until Dashboard page is implemented */}
-              {/* <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              /> */}
-              <Route
+              <Route path="/" element={<Index />} /><Route
                 path="/login"
                 element={
                   <PublicOnlyRoute>
@@ -99,10 +90,11 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
+              <Route path="/blog" element={<Blog />} />
               <Route path="/regions" element={<Regions />} />
               <Route path="/regions/:regionName" element={<RegionDetail />} />
-              <Route path="/submit-region" element={<SubmitRegion />} />
               <Route path="/stories" element={<Stories />} />
+              <Route path="/submit-region" element={<SubmitRegion />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

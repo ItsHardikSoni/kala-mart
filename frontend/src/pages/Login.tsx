@@ -40,10 +40,10 @@ const Login = () => {
         return;
       }
 
-      // Step 2: Fetch user details from 'profiles' table
+      // Step 2: Fetch user details from 'users' table
       const { data: profile, error: profileError } = await supabase
         .from("users")
-        .select("id, name, email")
+        .select("id, name, email, phone, address")
         .eq("id", user.id)
         .single();
 

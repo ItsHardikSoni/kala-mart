@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/supabaseClient";
 
@@ -10,7 +11,11 @@ const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [phone, setPhone] = useState(""); // <-- New state for phone
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [pinCode, setPinCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -47,7 +52,13 @@ const Signup = () => {
             name,
             email,
             phone,
-            password,
+            address: {
+              street: address,
+              city,
+              state,
+              pinCode,
+              country: "India"
+            },
           },
         ]);
 
@@ -131,6 +142,92 @@ const Signup = () => {
             placeholder="+919876543210"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            required
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="address">Address</Label>
+          <Input
+            id="address"
+            type="text"
+            placeholder="Street address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="city">City</Label>
+            <Input
+              id="city"
+              type="text"
+              placeholder="City"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="state">State</Label>
+            <Select value={state} onValueChange={setState} required>
+              <SelectTrigger>
+                <SelectValue placeholder="Select state" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="andhra-pradesh">Andhra Pradesh</SelectItem>
+                <SelectItem value="arunachal-pradesh">Arunachal Pradesh</SelectItem>
+                <SelectItem value="assam">Assam</SelectItem>
+                <SelectItem value="bihar">Bihar</SelectItem>
+                <SelectItem value="chhattisgarh">Chhattisgarh</SelectItem>
+                <SelectItem value="goa">Goa</SelectItem>
+                <SelectItem value="gujarat">Gujarat</SelectItem>
+                <SelectItem value="haryana">Haryana</SelectItem>
+                <SelectItem value="himachal-pradesh">Himachal Pradesh</SelectItem>
+                <SelectItem value="jharkhand">Jharkhand</SelectItem>
+                <SelectItem value="karnataka">Karnataka</SelectItem>
+                <SelectItem value="kerala">Kerala</SelectItem>
+                <SelectItem value="madhya-pradesh">Madhya Pradesh</SelectItem>
+                <SelectItem value="maharashtra">Maharashtra</SelectItem>
+                <SelectItem value="manipur">Manipur</SelectItem>
+                <SelectItem value="meghalaya">Meghalaya</SelectItem>
+                <SelectItem value="mizoram">Mizoram</SelectItem>
+                <SelectItem value="nagaland">Nagaland</SelectItem>
+                <SelectItem value="odisha">Odisha</SelectItem>
+                <SelectItem value="punjab">Punjab</SelectItem>
+                <SelectItem value="rajasthan">Rajasthan</SelectItem>
+                <SelectItem value="sikkim">Sikkim</SelectItem>
+                <SelectItem value="tamil-nadu">Tamil Nadu</SelectItem>
+                <SelectItem value="telangana">Telangana</SelectItem>
+                <SelectItem value="tripura">Tripura</SelectItem>
+                <SelectItem value="uttar-pradesh">Uttar Pradesh</SelectItem>
+                <SelectItem value="uttarakhand">Uttarakhand</SelectItem>
+                <SelectItem value="west-bengal">West Bengal</SelectItem>
+                <SelectItem value="delhi">Delhi</SelectItem>
+                <SelectItem value="jammu-kashmir">Jammu & Kashmir</SelectItem>
+                <SelectItem value="ladakh">Ladakh</SelectItem>
+                <SelectItem value="puducherry">Puducherry</SelectItem>
+                <SelectItem value="chandigarh">Chandigarh</SelectItem>
+                <SelectItem value="andaman-nicobar">Andaman & Nicobar Islands</SelectItem>
+                <SelectItem value="dadra-nagar-haveli">Dadra & Nagar Haveli</SelectItem>
+                <SelectItem value="daman-diu">Daman & Diu</SelectItem>
+                <SelectItem value="lakshadweep">Lakshadweep</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div>
+          <Label htmlFor="pinCode">Pin Code</Label>
+          <Input
+            id="pinCode"
+            type="text"
+            placeholder="Pin code"
+            value={pinCode}
+            onChange={(e) => setPinCode(e.target.value)}
+            maxLength={6}
             required
           />
         </div>

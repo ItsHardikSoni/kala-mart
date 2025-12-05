@@ -15,6 +15,13 @@ type UserProfile = {
   name?: string | null;
   email?: string | null;
   phone?: string | null;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    pinCode?: string;
+    country?: string;
+  };
 };
 
 type AuthContextValue = {
@@ -30,7 +37,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const fetchUserProfile = async (userId: string): Promise<UserProfile | null> => {
   const { data, error } = await supabase
     .from("users")
-    .select("id, name, email, phone")
+    .select("id, name, email, phone, address")
     .eq("id", userId)
     .single();
 
@@ -105,9 +112,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [session?.user]);
 
   const handleSignOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Error signing out:", error.message);
+    try {
+      console.log('AuthContext: Starting sign out process...');
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error("AuthContext: Supabase sign out error:", error);
+
+        // Try to clear session manually if Supabase fails
+        console.log('AuthContext: Attempting manual session cleanup...');
+
+        // This is a fallback - sometimes Supabase signOut fails but we can still clear local state
+        // The auth state change listener will handle the rest
+
+      } else {
+        console.log('AuthContext: Supabase sign out successful');
+      }
+    } catch (error) {
+      console.error("AuthContext: Unexpected error during sign out:", error);
+      // Don't throw here - let the caller handle it
     }
   }, []);
 

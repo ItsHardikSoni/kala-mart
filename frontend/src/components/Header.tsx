@@ -21,9 +21,18 @@ const Header = () => {
   const { getWatchlistCount } = useWatchlist();
   const { user } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const changeLanguage = (lng: string) => {
     i18n.changeLanguage(lng);
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navigate to search results page or filter categories
+      window.location.href = `/categories?q=${encodeURIComponent(searchQuery.trim())}`;
+    }
   };
 
   return (
@@ -31,6 +40,7 @@ const Header = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
+          <a href="/">
           <div className="flex items-center space-x-2">
             <div className="bg-gradient-saffron p-2 rounded-lg">
               <span className="text-primary-foreground font-bold text-xl font-noto">कम</span>
@@ -40,30 +50,33 @@ const Header = () => {
               <p className="text-xs text-muted-foreground">{t('Har Haath Ko Pehchaan')}</p>
             </div>
           </div>
+          </a>
 
           {/* Search Bar - Hidden on mobile */}
           <div className="hidden md:flex flex-1 max-w-md mx-8">
-            <div className="relative w-full">
+            <form onSubmit={handleSearch} className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input 
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('Search for crafts, artisans, regions...')}
                 className="pl-10 bg-background/50"
               />
-            </div>
+            </form>
           </div>
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-6">
-            <a href="#artisans" className="nav-link">
+            <a href="/artisans" className="nav-link">
               {t('Artisans')}
             </a>
             <a href="/categories" className="nav-link">
               {t('Categories')}
             </a>
-            <a href="#regions" className="nav-link">
+            <a href="/regions" className="nav-link">
               {t('Regions')}
             </a>
-            <a href="#stories" className="nav-link">
+            <a href="/stories" className="nav-link">
               {t('Stories')}
             </a>
             <a href="/blog" className="nav-link">
@@ -160,16 +173,16 @@ const Header = () => {
 
             {/* Mobile Navigation */}
             <nav className="space-y-3">
-              <a href="#artisans" className="block py-2 nav-link">
+              <a href="/artisans" className="block py-2 nav-link">
                 {t('Artisans')}
               </a>
               <a href="/categories" className="block py-2 nav-link">
                 {t('Categories')}
               </a>
-              <a href="#regions" className="block py-2 nav-link">
+              <a href="/regions" className="block py-2 nav-link">
                 {t('Regions')}
               </a>
-              <a href="#stories" className="block py-2 nav-link">
+              <a href="/stories" className="block py-2 nav-link">
                 {t('Stories')}
               </a>
               <a href="/blog" className="block py-2 nav-link">
