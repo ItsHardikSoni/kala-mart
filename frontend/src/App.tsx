@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { WatchlistProvider } from "@/context/WatchlistContext";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import Index from "./pages/Index";
@@ -19,6 +20,8 @@ import Account from "./pages/Account";
 import Artisans from "./pages/Artisans";
 import Categories from "./pages/Categories";
 import CategoryDetail from "./pages/CategoryDetail";
+import Products from "./pages/Products";
+import Watchlist from "./pages/Watchlist";
 import Regions from "./pages/Regions";
 import RegionDetail from "./pages/RegionDetail";
 import SubmitRegion from "./pages/SubmitRegion";
@@ -35,7 +38,8 @@ const App = () => (
       <Sonner />
       <AuthProvider>
         <CartProvider>
-          <BrowserRouter>
+          <WatchlistProvider>
+            <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
               {/* Dashboard route is disabled until Dashboard page is implemented */}
@@ -86,6 +90,15 @@ const App = () => (
               <Route path="/artisans" element={<Artisans />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/categories/:categoryName" element={<CategoryDetail />} />
+              <Route path="/products/:categoryName" element={<Products />} />
+              <Route
+                path="/watchlist"
+                element={
+                  <ProtectedRoute>
+                    <Watchlist />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/regions" element={<Regions />} />
               <Route path="/regions/:regionName" element={<RegionDetail />} />
               <Route path="/submit-region" element={<SubmitRegion />} />
@@ -93,7 +106,8 @@ const App = () => (
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </BrowserRouter>
+            </BrowserRouter>
+          </WatchlistProvider>
         </CartProvider>
       </AuthProvider>
     </TooltipProvider>

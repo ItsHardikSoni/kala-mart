@@ -143,10 +143,12 @@ const CategoriesSection = () => {
 
         {/* View All Button */}
         <div className="text-center mt-12">
-          <Button className="btn-heritage">
-            {t('View All Categories')}
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
+          <Link to="/categories">
+            <Button className="btn-heritage">
+              {t('View All Categories')}
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </Button>
+          </Link>
         </div>
       </div>
     </section>

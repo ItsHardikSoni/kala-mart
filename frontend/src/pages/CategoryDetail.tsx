@@ -131,9 +131,11 @@ const CategoryDetail = () => {
               <p className="text-muted-foreground mb-8">
                 {category.longDescription}
               </p>
-              <Button className="btn-heritage">
-                <ShoppingBag className="mr-2 h-5 w-5" />
-                Explore Products
+              <Button className="btn-heritage" asChild>
+                <Link to={`/products/${category.name.toLowerCase().replace(/\s+/g, '-')}`}>
+                  <ShoppingBag className="mr-2 h-5 w-5" />
+                  Explore Products
+                </Link>
               </Button>
             </div>
           </div>

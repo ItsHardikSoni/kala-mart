@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 import { useCart } from '@/context/CartContext';
+import { useWatchlist } from '@/context/WatchlistContext';
 import { useAuth } from '@/context/AuthContext';
 
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 const Header = () => {
   const { t, i18n } = useTranslation();
   const { getCartCount } = useCart();
+  const { getWatchlistCount } = useWatchlist();
   const { user } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -55,7 +57,7 @@ const Header = () => {
             <a href="#artisans" className="nav-link">
               {t('Artisans')}
             </a>
-            <a href="#categories" className="nav-link">
+            <a href="/categories" className="nav-link">
               {t('Categories')}
             </a>
             <a href="#regions" className="nav-link">
@@ -98,17 +100,26 @@ const Header = () => {
             {user && (
               <>
                 {/* Wishlist */}
-                <Button variant="ghost" size="sm" className="hidden sm:flex">
-                  <Heart className="h-5 w-5" />
-                </Button>
+                <a href="/watchlist" className="relative inline-flex">
+                  <Button variant="ghost" size="sm" className="relative">
+                    <Heart className="h-5 w-5" />
+                    {getWatchlistCount() > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                        {getWatchlistCount()}
+                      </span>
+                    )}
+                  </Button>
+                </a>
 
                 {/* Cart */}
                 <a href="/cart" className="relative inline-flex">
                   <Button variant="ghost" size="sm" className="relative">
                     <ShoppingBag className="h-5 w-5" />
-                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                      {getCartCount()}
-                    </span>
+                    {getCartCount() > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                        {getCartCount()}
+                      </span>
+                    )}
                   </Button>
                 </a>
 
@@ -152,7 +163,7 @@ const Header = () => {
               <a href="#artisans" className="block py-2 nav-link">
                 {t('Artisans')}
               </a>
-              <a href="#categories" className="block py-2 nav-link">
+              <a href="/categories" className="block py-2 nav-link">
                 {t('Categories')}
               </a>
               <a href="#regions" className="block py-2 nav-link">
@@ -164,6 +175,42 @@ const Header = () => {
               <a href="/blog" className="block py-2 nav-link">
                 {t('Blog')}
               </a>
+
+              {user && (
+                <>
+                  <div className="border-t border-border my-3 pt-3">
+                    <div className="flex items-center justify-between px-2 py-2">
+                      <a href="/watchlist" className="flex items-center space-x-2 nav-link">
+                        <Heart className="h-4 w-4" />
+                        <span>{t('Watchlist')}</span>
+                        {getWatchlistCount() > 0 && (
+                          <span className="bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                            {getWatchlistCount()}
+                          </span>
+                        )}
+                      </a>
+                    </div>
+                    <div className="flex items-center justify-between px-2 py-2">
+                      <a href="/cart" className="flex items-center space-x-2 nav-link">
+                        <ShoppingBag className="h-4 w-4" />
+                        <span>{t('Cart')}</span>
+                        {getCartCount() > 0 && (
+                          <span className="bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                            {getCartCount()}
+                          </span>
+                        )}
+                      </a>
+                    </div>
+                    <div className="flex items-center justify-between px-2 py-2">
+                      <a href="/account" className="flex items-center space-x-2 nav-link">
+                        <User className="h-4 w-4" />
+                        <span>{t('Account')}</span>
+                      </a>
+                    </div>
+                  </div>
+                </>
+              )}
+
               {!user && (
                 <>
                   <a href="/login" className="block py-2 nav-link">
