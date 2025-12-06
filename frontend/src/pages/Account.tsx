@@ -8,16 +8,48 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { Edit, MapPin, Package, Save, X, RefreshCw } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Edit, MapPin, Package, Save, X, RefreshCw, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/supabaseClient";
+
+interface OrderItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+  category?: string;
+  region?: string;
+}
+
+interface OrderHistoryItem {
+  id: string;
+  date: string;
+  items: string[];
+  total: number;
+  status: string;
+  statusColor: string;
+  paymentType: string;
+  deliveryAddress: {
+    name: string;
+    address: string;
+    city: string;
+    state: string;
+    pinCode: string;
+  };
+}
 
 const Account = () => {
   const { user, profile, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
+
+  // Order history state
+  const [orderHistory, setOrderHistory] = useState<OrderHistoryItem[]>([]);
+  const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
+  const [orderHistoryError, setOrderHistoryError] = useState<string | null>(null);
 
   // Profile and address editing states
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -84,17 +116,99 @@ const Account = () => {
     }
   }, [profile]);
 
-  // Mock order history data
-  const orderHistory = [
-    {
-      id: "ORD001",
-      date: "2024-01-15",
-      items: ["Madhubani Painting", "Banarasi Saree"],
-      total: 15200,
-      status: "Delivered",
-      statusColor: "green"
-    },
-  ];
+  // Fetch order history from database
+  const fetchOrderHistory = useCallback(async () => {
+    if (!user?.id) return;
+
+    setOrderHistoryLoading(true);
+    setOrderHistoryError(null);
+
+    try {
+      console.log('Fetching order history for user:', user.id);
+
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching order history:', error);
+        setOrderHistoryError('Failed to load order history. Please try again.');
+        return;
+      }
+
+      console.log('Order history fetched successfully:', data?.length || 0, 'orders');
+
+      // Transform the data for display
+      const transformedOrders = data?.map(order => ({
+        id: order.order_number,
+        date: order.created_at,
+        items: order.order_items?.map((item: OrderItem) => item.name) || [],
+        total: order.total_amount,
+        status: getOrderStatus(order.payment_status, order.payment_type),
+        statusColor: getStatusColor(order.payment_status, order.payment_type),
+        paymentType: order.payment_type,
+        deliveryAddress: {
+          name: order.delivery_name,
+          address: order.delivery_address,
+          city: order.delivery_city,
+          state: order.delivery_state,
+          pinCode: order.delivery_pincode
+        }
+      })) || [];
+
+      setOrderHistory(transformedOrders);
+    } catch (error) {
+      console.error('Error fetching order history:', error);
+      setOrderHistoryError('Failed to load order history. Please try again.');
+    } finally {
+      setOrderHistoryLoading(false);
+    }
+  }, [user?.id]);
+
+  // Helper function to determine order status
+  const getOrderStatus = (paymentStatus: string, paymentType: string) => {
+    if (paymentType === 'cod') {
+      return paymentStatus === 'completed' ? 'Delivered' : 'Processing';
+    } else {
+      switch (paymentStatus) {
+        case 'completed':
+          return 'Delivered';
+        case 'pending':
+          return 'Payment Pending';
+        case 'failed':
+          return 'Payment Failed';
+        default:
+          return 'Processing';
+      }
+    }
+  };
+
+  // Helper function to get status color
+  const getStatusColor = (paymentStatus: string, paymentType: string) => {
+    if (paymentType === 'cod') {
+      return paymentStatus === 'completed' ? 'green' : 'yellow';
+    } else {
+      switch (paymentStatus) {
+        case 'completed':
+          return 'green';
+        case 'pending':
+          return 'yellow';
+        case 'failed':
+          return 'red';
+        default:
+          return 'blue';
+      }
+    }
+  };
+
+  // Fetch order history when component mounts or user changes
+  useEffect(() => {
+    if (user?.id) {
+      fetchOrderHistory();
+    }
+  }, [user?.id, fetchOrderHistory]);
 
   const handleLogout = async () => {
     try {
@@ -212,6 +326,10 @@ const Account = () => {
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const handleOrderHistoryRefresh = async () => {
+    await fetchOrderHistory();
   };
 
   return (
@@ -445,34 +563,71 @@ const Account = () => {
           {/* Order History */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <Package className="mr-2 h-5 w-5" />
-                {t('Order History')}
+              <CardTitle className="flex items-center justify-between">
+                <span className="flex items-center">
+                  <Package className="mr-2 h-5 w-5" />
+                  {t('Order History')}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOrderHistoryRefresh}
+                  disabled={orderHistoryLoading}
+                >
+                  <RefreshCw className={`mr-1 h-4 w-4 ${orderHistoryLoading ? 'animate-spin' : ''}`} />
+                  {orderHistoryLoading ? t('Loading...') : t('Refresh')}
+                </Button>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {orderHistory.length > 0 ? (
+              {orderHistoryError ? (
+                <div className="text-center py-8">
+                  <AlertTriangle className="mx-auto h-12 w-12 text-red-500 mb-4" />
+                  <p className="text-red-600 mb-4">{orderHistoryError}</p>
+                  <Button variant="outline" onClick={handleOrderHistoryRefresh}>
+                    {t('Try Again')}
+                  </Button>
+                </div>
+              ) : orderHistoryLoading ? (
+                <div className="text-center py-8">
+                  <RefreshCw className="mx-auto h-12 w-12 text-muted-foreground animate-spin mb-4" />
+                  <p className="text-muted-foreground">{t('Loading order history...')}</p>
+                </div>
+              ) : orderHistory.length > 0 ? (
                 <div className="space-y-4">
                   {orderHistory.map((order) => (
                     <div key={order.id} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="font-medium">Order #{order.id}</div>
                         <Badge
-                          variant={order.status === 'Delivered' ? 'default' : 'secondary'}
-                          className={order.statusColor === 'green' ? 'bg-green-500' : 'bg-yellow-500'}
+                          variant={order.statusColor === 'green' ? 'default' : 'secondary'}
+                          className={
+                            order.statusColor === 'green' ? 'bg-green-500' :
+                            order.statusColor === 'red' ? 'bg-red-500' :
+                            order.statusColor === 'yellow' ? 'bg-yellow-500' : 'bg-blue-500'
+                          }
                         >
                           {order.status}
                         </Badge>
                       </div>
                       <div className="text-sm text-muted-foreground mb-2">
-                        {new Date(order.date).toLocaleDateString()}
+                        {new Date(order.date).toLocaleDateString('en-IN', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
                       </div>
                       <div className="text-sm mb-2">
-                        <span className="font-medium">{t('Items')}:</span> {order.items.join(', ')}
+                        <span className="font-medium">{t('Items')}:</span> {order.items.length > 0 ? order.items.join(', ') : 'No items'}
+                      </div>
+                      <div className="text-sm mb-2">
+                        <span className="font-medium">{t('Payment')}:</span> {order.paymentType === 'cod' ? 'Cash on Delivery' : 'Online Payment'}
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">
-                          {t('Total')}: ₹{order.total.toLocaleString()}
+                          {t('Total')}: ₹{order.total.toLocaleString('en-IN')}
                         </span>
                         <Button variant="outline" size="sm">
                           {t('View Details')}
@@ -484,8 +639,9 @@ const Account = () => {
               ) : (
                 <div className="text-center py-8">
                   <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('No orders yet')}</p>
-                  <Button className="mt-4" onClick={() => navigate('/categories')}>
+                  <p className="text-muted-foreground mb-2">{t('No orders yet')}</p>
+                  <p className="text-sm text-muted-foreground mb-4">{t('Your order history will appear here once you make a purchase.')}</p>
+                  <Button className="btn-heritage" onClick={() => navigate('/categories')}>
                     {t('Start Shopping')}
                   </Button>
                 </div>

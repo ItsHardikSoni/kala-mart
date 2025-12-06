@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Trash2, Plus, Minus, ShoppingBag, IndianRupee, AlertTriangle, CreditCard, Truck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -75,7 +76,7 @@ declare global {
 }
 
 const Cart = () => {
-  const { cartItems, removeFromCart, updateQuantity, clearCart, isLoading, refreshCart } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, clearCart, isLoading, refreshCart, cartError } = useCart();
   const { profile } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -450,6 +451,18 @@ const Cart = () => {
               )}
             </p>
           </div>
+
+          {/* Cart Error Display */}
+          {cartError && (
+            <div className="mb-6">
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  {cartError}
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
 
           {cartItems.length === 0 ? (
             <div className="text-center py-12">

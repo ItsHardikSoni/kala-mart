@@ -21,6 +21,7 @@ interface CartContextType {
   getCartCount: () => number;
   isLoading: boolean;
   refreshCart: () => Promise<void>;
+  cartError: string | null;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -54,13 +55,23 @@ const fetchCartFromDB = async (userId: string): Promise<CartItem[]> => {
   }
 };
 
-const saveCartToDB = async (userId: string, cartItems: CartItem[]): Promise<void> => {
+const saveCartToDB = async (userId: string, cartItems: CartItem[], retryCount = 0): Promise<void> => {
+  const maxRetries = 3;
+  const retryDelay = Math.pow(2, retryCount) * 1000; // Exponential backoff: 1s, 2s, 4s
+
   try {
+    console.log(`Saving cart to database for user ${userId}, items: ${cartItems.length}, retry: ${retryCount}`);
+
     // First, clear existing cart items for this user
-    await supabase
+    const { error: deleteError } = await supabase
       .from('cart')
       .delete()
       .eq('user_id', userId);
+
+    if (deleteError) {
+      console.error('Error clearing cart in database:', deleteError);
+      throw deleteError;
+    }
 
     // Then insert all current cart items
     if (cartItems.length > 0) {
@@ -75,16 +86,28 @@ const saveCartToDB = async (userId: string, cartItems: CartItem[]): Promise<void
         product_region: item.region
       }));
 
-      const { error } = await supabase
+      const { error: insertError } = await supabase
         .from('cart')
         .insert(cartData);
 
-      if (error) {
-        console.error('Error saving cart to database:', error);
+      if (insertError) {
+        console.error('Error inserting cart items to database:', insertError);
+        throw insertError;
       }
     }
+
+    console.log('Cart successfully saved to database');
   } catch (error) {
-    console.error('Error saving cart to database:', error);
+    console.error(`Error saving cart to database (attempt ${retryCount + 1}/${maxRetries + 1}):`, error);
+
+    if (retryCount < maxRetries) {
+      console.log(`Retrying cart save in ${retryDelay}ms...`);
+      await new Promise(resolve => setTimeout(resolve, retryDelay));
+      return saveCartToDB(userId, cartItems, retryCount + 1);
+    } else {
+      console.error('Max retries reached. Cart save failed permanently.');
+      throw error;
+    }
   }
 };
 
@@ -92,78 +115,179 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
 
   // Load cart from database when user changes
   useEffect(() => {
     const loadCart = async () => {
       if (user?.id) {
         setIsLoading(true);
-        const dbCart = await fetchCartFromDB(user.id);
-        setCartItems(dbCart);
-        setIsLoading(false);
+        setCartError(null);
+        try {
+          const dbCart = await fetchCartFromDB(user.id);
+          setCartItems(dbCart);
+        } catch (error) {
+          console.error('Failed to load cart from database:', error);
+          setCartError('Failed to load cart. Please refresh the page.');
+        } finally {
+          setIsLoading(false);
+        }
       } else {
         setCartItems([]);
+        setCartError(null);
       }
     };
 
     loadCart();
   }, [user?.id]);
 
-  // Save to database whenever cart changes (debounced)
+  // Clear error when user logs out
   useEffect(() => {
-    if (!user?.id || cartItems.length === 0) return;
+    if (!user?.id) {
+      setCartError(null);
+    }
+  }, [user?.id]);
 
-    const timeoutId = setTimeout(() => {
-      saveCartToDB(user.id, cartItems);
-    }, 500);
+  // Save cart when page becomes hidden (user switches tabs or minimizes)
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.hidden && user?.id && cartItems.length > 0) {
+        try {
+          console.log('Page hidden, ensuring cart is saved to database');
+          await saveCartToDB(user.id, cartItems);
+        } catch (error) {
+          console.error('Failed to save cart when page became hidden:', error);
+        }
+      }
+    };
 
-    return () => clearTimeout(timeoutId);
-  }, [cartItems, user?.id]);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [user?.id, cartItems]);
+
+  // Warn user before leaving page if cart operations might be in progress
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (cartError) {
+        event.preventDefault();
+        event.returnValue = 'Your cart may not be saved. Are you sure you want to leave?';
+        return event.returnValue;
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [cartError]);
 
   const addToCart = useCallback(async (item: CartItem) => {
     if (!user?.id) {
       console.warn('Cannot add to cart: User not authenticated');
+      setCartError('Please log in to add items to cart');
       return;
     }
 
-    setCartItems((prevItems) => {
-      const existingItem = prevItems.find((i) => i.id === item.id);
+    setCartError(null);
+
+    const updatedItems = (() => {
+      const existingItem = cartItems.find((i) => i.id === item.id);
       if (existingItem) {
-        return prevItems.map((i) =>
+        return cartItems.map((i) =>
           i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i
         );
       } else {
-        return [...prevItems, item];
+        return [...cartItems, item];
       }
-    });
-  }, [user?.id]);
+    })();
+
+    // Update local state immediately for better UX
+    setCartItems(updatedItems);
+
+    // Save to database immediately
+    try {
+      await saveCartToDB(user.id, updatedItems);
+    } catch (error) {
+      console.error('Failed to save cart after adding item:', error);
+      setCartError('Failed to save item to cart. Please try again.');
+      // Revert local state on failure
+      setCartItems(cartItems);
+    }
+  }, [user?.id, cartItems]);
 
   const removeFromCart = useCallback(async (id: string) => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setCartError('Please log in to manage your cart');
+      return;
+    }
 
-    setCartItems((prevItems) => prevItems.filter((item) => item.id !== id));
-  }, [user?.id]);
+    setCartError(null);
+    const updatedItems = cartItems.filter((item) => item.id !== id);
+
+    // Update local state immediately
+    setCartItems(updatedItems);
+
+    // Save to database immediately
+    try {
+      await saveCartToDB(user.id, updatedItems);
+    } catch (error) {
+      console.error('Failed to save cart after removing item:', error);
+      setCartError('Failed to remove item from cart. Please try again.');
+      // Revert local state on failure
+      setCartItems(cartItems);
+    }
+  }, [user?.id, cartItems]);
 
   const updateQuantity = useCallback(async (id: string, quantity: number) => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setCartError('Please log in to manage your cart');
+      return;
+    }
+
+    setCartError(null);
 
     if (quantity <= 0) {
       await removeFromCart(id);
       return;
     }
 
-    setCartItems((prevItems) =>
-      prevItems.map((item) =>
-        item.id === id ? { ...item, quantity } : item
-      )
+    const updatedItems = cartItems.map((item) =>
+      item.id === id ? { ...item, quantity } : item
     );
-  }, [user?.id, removeFromCart]);
+
+    // Update local state immediately
+    setCartItems(updatedItems);
+
+    // Save to database immediately
+    try {
+      await saveCartToDB(user.id, updatedItems);
+    } catch (error) {
+      console.error('Failed to save cart after updating quantity:', error);
+      setCartError('Failed to update item quantity. Please try again.');
+      // Revert local state on failure
+      setCartItems(cartItems);
+    }
+  }, [user?.id, cartItems, removeFromCart]);
 
   const clearCart = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setCartError('Please log in to manage your cart');
+      return;
+    }
 
+    setCartError(null);
+
+    // Update local state immediately
     setCartItems([]);
-  }, [user?.id]);
+
+    // Save to database immediately
+    try {
+      await saveCartToDB(user.id, []);
+    } catch (error) {
+      console.error('Failed to save cart after clearing:', error);
+      setCartError('Failed to clear cart. Please try again.');
+      // Revert local state on failure
+      setCartItems(cartItems);
+    }
+  }, [user?.id, cartItems]);
 
   const refreshCart = useCallback(async () => {
     if (user?.id) {
@@ -188,7 +312,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         clearCart,
         getCartCount,
         isLoading,
-        refreshCart
+        refreshCart,
+        cartError
       }}
     >
       {children}
