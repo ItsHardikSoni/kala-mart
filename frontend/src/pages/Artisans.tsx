@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin, Star, Award, Users } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ArtisanRegistrationDialog from '@/components/ArtisanRegistrationDialog';
 import { useTranslation } from 'react-i18next';
 
 // Sample artisans data
@@ -159,7 +160,7 @@ const Artisans = () => {
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-primary mb-2">
-                {Math.round(artisans.reduce((total, artisan) => total + artisan.experience.replace(' years', ''), 0) / artisans.length)}
+                {Math.round(artisans.reduce((total, artisan) => total + parseInt(artisan.experience.replace(' years', '')), 0) / artisans.length)}
               </div>
               <div className="text-sm text-muted-foreground">{t('Avg Experience')}</div>
             </div>
@@ -239,9 +240,9 @@ const Artisans = () => {
                     </div>
                   )}
 
-                  <Button className="w-full btn-heritage">
+                  {/* <Button className="w-full btn-heritage">
                     {t('View Profile')}
-                  </Button>
+                  </Button> */}
                 </CardContent>
               </Card>
             ))}
@@ -256,9 +257,11 @@ const Artisans = () => {
               <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
                 {t('Join our community of skilled craftsmen and women. Share your traditional knowledge and connect with customers worldwide.')}
               </p>
-              <Button className="btn-heritage">
-                {t('Register as Artisan')}
-              </Button>
+              <ArtisanRegistrationDialog>
+                <Button className="btn-heritage">
+                  {t('Register as Artisan')}
+                </Button>
+              </ArtisanRegistrationDialog>
             </div>
           </div>
         </div>
