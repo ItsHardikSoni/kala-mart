@@ -192,6 +192,3 @@ git push origin feature/your-feature-name
 ⭐ If you find this project interesting, consider giving it a star on GitHub!
 
 **Built with ❤️ by Ayush**
-
-# kala-mart
->>>>>>> origin/master
