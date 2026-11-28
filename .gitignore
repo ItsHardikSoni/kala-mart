@@ -5,12 +5,19 @@ node_modules/
 dist/
 dist-ssr/
 
-# Local environment variables
+# Environment variables
 .env
 .env.*
 !.env.example
-.node_modules/
-.env.example
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+
+# Mac
+.DS_Store
 
 # Local tooling
 .vercel/
