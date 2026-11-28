@@ -64,7 +64,7 @@ kala-mart/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/kala-mart.git
+git clone https://github.com/itshardiksoni/kala-mart.git
 ```
 
 ```bash
@@ -192,3 +192,6 @@ git push origin feature/your-feature-name
 ⭐ If you find this project interesting, consider giving it a star on GitHub!
 
 **Built with ❤️ by Ayush**
+
+# kala-mart
+>>>>>>> origin/master
