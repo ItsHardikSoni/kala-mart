@@ -71,18 +71,17 @@ git clone https://github.com/itshardiksoni/kala-mart.git
 cd kala-mart
 ```
 
-### 2. Setup Frontend
+### 2. Setup the application
 
 ```bash
-cd frontend
 npm install
 ```
 
-Create a `.env` file in the frontend directory:
+Create a `.env` file in the repository root using `.env.example` as a template:
 
 ```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
 ```
 
 Start the development server:
@@ -90,6 +89,10 @@ Start the development server:
 ```bash
 npm run dev
 ```
+
+For Vercel deployments, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in **Project Settings → Environment Variables**. Enable them for each environment you deploy (Production, Preview, and/or Development), then trigger a new deployment so Vite can include them in the built client.
+
+These `VITE_` variables are included in browser code. Use only the Supabase publishable/anon key here; never use the `service_role` key in a frontend environment variable.
 
 ### 3. Setup Backend
 
